@@ -6973,12 +6973,14 @@ function tapAt(cx, cy) {
     if (it.noClick || (FINDS[it.id] && save.found[it.id])) continue;   // found things stop catching clicks meant for walking
     const m = it.m || [it.x, it.y, 10];
     // distance from the click to the object's upright extent (floor to marker)
-    const q0 = iso(m[0], m[1], 0), q1 = iso(m[0], m[1], m[2]);
+    const q0 = iso(m[0], m[1], IS_TOUCH ? m[2] * 0.55 : 0), q1 = iso(m[0], m[1], m[2] + (IS_TOUCH ? 8 : 0));   // tablets: the upper part, where the thing and its sparkle are
     const ty = clamp(sy, q1.y, q0.y);
     const d = Math.hypot(q0.x - sx, ty - sy);
-    const lim = (it.m ? 40 : 16) * grab;
+    // on a tablet only a tap on the thing itself counts (taps on the floor nearby just walk), so a child
+    // walking around the table doesn't open the journal by accident; animals keep their big targets
+    const lim = IS_TOUCH ? (it.m ? 30 : (it.id === "journal" ? 0 : 24)) : (it.m ? 40 : 16);
     if (d < lim && d < hd) { hd = d; hit = it; }
-    else if (!hit && Math.hypot(it.x - w.x, it.y - w.y) < it.r) hit = it;
+    else if (!hit && !IS_TOUCH && Math.hypot(it.x - w.x, it.y - w.y) < it.r) hit = it;
   }
   if (hit) {
     if (Math.hypot(hit.x - G.player.x, hit.y - G.player.y) < hit.r + 0.9) { doInteract(hit); return; }
@@ -7364,7 +7366,10 @@ function update(dt) {
   let ptxt = null;
   if (creatureNear && (!it || Math.hypot(creatureNear.x - P.x, creatureNear.y - P.y) < Math.hypot(it.x - P.x, it.y - P.y))) ptxt = 'Observe ' + (save.found[creatureNear.id] ? 'the ' + SPECIES[creatureNear.id].name.toLowerCase() : 'something moving…');
   else if (it) ptxt = it.prompt || PROMPTS[it.id];
+  // on a tablet the big "Tap" prompt appears only once the child has stopped, not while walking past
+  if (ptxt && IS_TOUCH && P.moving > 0.3 && pr.className.indexOf('show') < 0) ptxt = null;
   if (ptxt) {
+    if (pr.className.indexOf('show') < 0) G.promptShownAt = performance.now();
     if (pr.dataset.t !== ptxt) { pr.innerHTML = '<kbd>' + key + '</kbd> ' + ptxt; pr.dataset.t = ptxt; if (G.t - (G.promptSaid || -9) > 2) { Narr.say(ptxt.replace('…', '')); G.promptSaid = G.t; } }
     pr.className = 'prompt paper show';
   } else { pr.className = 'prompt paper'; pr.dataset.t = ''; }
@@ -7820,7 +7825,7 @@ $('bRead').onclick = () => { save.readAloud = !save.readAloud; persist(); syncRe
 $('readToggle').onchange = e => { save.readAloud = e.target.checked; persist(); syncRead(); if (save.readAloud) Narr.say('I will read the words aloud.'); };
 function syncRead() { $('bRead').classList.toggle('off', !save.readAloud); $('readToggle').checked = !!save.readAloud; }
 syncRead();
-$('prompt').onclick = () => { if (G.started && !G.panelOpen) tryInteract(); };
+$('prompt').onclick = () => { if (IS_TOUCH && performance.now() - (G.promptShownAt || 0) < 700) return; if (G.started && !G.panelOpen) tryInteract(); };
 if (!window.speechSynthesis) { $('bRead').style.display = 'none'; $('readRow').style.display = 'none'; }
 $('bReset').onclick = () => showPanel({ title: 'Start a Fresh Journal?', text: 'This clears every observation and every place you have opened, and begins again on Day 1 at the pond.', action: 'Yes, start fresh', onAction: () => { save = { who: save.who, day: 1, found: {}, level: 'pond', readAloud: save.readAloud }; persist(); closePanel0(); if (G.level !== 'pond') { switchLevel('pond'); enterScene('interior', [6.0, 4.2], 0); } updateHud(); hint('Your journal has a fresh new page.'); } });
 
@@ -7870,7 +7875,7 @@ function walkableNear(it) { const p = findPath(10.5, 12.6, it.x, it.y); if (!p |
 <script>
 // Home Screen app: offline copy, keep the journal safe, and pick up new versions
 (function () {
-  var BUILD = '202612220220';
+  var BUILD = '202612220235';
   if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

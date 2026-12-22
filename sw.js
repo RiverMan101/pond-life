@@ -2,7 +2,7 @@
 // Network first: when the iPad is online it always loads the newest version, and quietly
 // refreshes the offline copy. When offline it plays from that copy. The journal save lives in
 // localStorage on the same address, so updates never touch it.
-const VERSION = '202612220220';
+const VERSION = '202612220235';
 const CACHE = 'pondlife-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'version.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
