@@ -435,6 +435,11 @@ function distToPolyline(x, y, pl) {
 // All drawn procedurally with brush dabs — no flat shapes.
 // ============================================================
 
+// write centred words as large as asked, but never wider than the board (fonts differ between devices)
+function signText(ctx, words, x, y, style, px, maxW) {
+  do { ctx.font = style + ' ' + px + 'px Georgia, serif'; px -= 0.5; } while (px > 7 && ctx.measureText(words).width > maxW);
+  ctx.fillText(words, x, y);
+}
 function paintPoly(ctx, pts, base, opts) {
   opts = opts || {};
   const rnd = opts.rnd || R;
@@ -3423,18 +3428,18 @@ function makeDriftwood() {
   });
 }
 function makeBeachSign() {
-  return sprite(120, 110, 60, 100, (ctx) => {
-    groundShadow(ctx, 66, 100, 34, 8, 0.3);
-    for (const x of [24, 96]) { ctx.fillStyle = '#7a5a3e'; ctx.fillRect(x - 3, 38, 6, 62); }
+  return sprite(152, 110, 76, 100, (ctx) => {
+    groundShadow(ctx, 82, 100, 42, 8, 0.3);
+    for (const x of [28, 124]) { ctx.fillStyle = '#7a5a3e'; ctx.fillRect(x - 3, 38, 6, 62); }
     // a painted board, a little weathered
-    ctx.fillStyle = '#f4ead2'; ctx.beginPath(); ctx.moveTo(12, 14); ctx.lineTo(108, 10); ctx.lineTo(110, 52); ctx.lineTo(10, 56); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f4ead2'; ctx.beginPath(); ctx.moveTo(10, 14); ctx.lineTo(142, 10); ctx.lineTo(144, 52); ctx.lineTo(8, 56); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#4f7494'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#3f5d78'; ctx.textAlign = 'center';
-    ctx.font = 'italic 11px Georgia, serif'; ctx.fillText('Welcome to', 60, 28);
-    ctx.font = 'bold 15px Georgia, serif'; ctx.fillText('Rehoboth Beach', 60, 44);
+    signText(ctx, 'Welcome to', 76, 28, 'italic', 11, 60);
+    signText(ctx, 'Rehoboth Beach', 76, 45, 'bold', 16, 116);
     // a little painted gull
-    ctx.strokeStyle = '#5a6a7a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(90, 22); ctx.quadraticCurveTo(94, 18, 97, 21); ctx.quadraticCurveTo(100, 18, 104, 22); ctx.stroke();
-    clump(ctx, 60, 100, 40, 6, 30, [SAND.beachGrass, C.olive, C.grassD], { len: 9, wid: 2, ang: -1.4, rnd: RNG(5) });
+    ctx.strokeStyle = '#5a6a7a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(116, 23); ctx.quadraticCurveTo(120, 19, 123, 22); ctx.quadraticCurveTo(126, 19, 130, 23); ctx.stroke();
+    clump(ctx, 76, 100, 54, 6, 38, [SAND.beachGrass, C.olive, C.grassD], { len: 9, wid: 2, ang: -1.4, rnd: RNG(5) });
   });
 }
 function makeSeaGlass() {
@@ -4698,7 +4703,7 @@ function makeWelcomeSign(name, motif, frame) {
   return sprite(136, 116, 68, 104, (ctx) => {
     groundShadow(ctx, 74, 104, 38, 8, 0.3); for (const x of [28, 108]) { ctx.fillStyle = '#7a5a3e'; ctx.fillRect(x - 3, 40, 6, 64); }
     ctx.fillStyle = '#f4ead2'; ctx.beginPath(); ctx.moveTo(10, 14); ctx.lineTo(126, 10); ctx.lineTo(128, 56); ctx.lineTo(8, 60); ctx.closePath(); ctx.fill(); ctx.strokeStyle = frame; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#4a4236'; ctx.textAlign = 'center'; ctx.font = 'italic 11px Georgia, serif'; ctx.fillText('Welcome to', 68, 29); ctx.font = 'bold ' + (name.length > 10 ? 15 : 18) + 'px Georgia, serif'; ctx.fillText(name, 68, 47); if (motif) motif(ctx);
+    ctx.fillStyle = '#4a4236'; ctx.textAlign = 'center'; signText(ctx, 'Welcome to', 68, 29, 'italic', 11, 58); signText(ctx, name, 68, 47, 'bold', 18, 102); if (motif) motif(ctx);
     clump(ctx, 68, 104, 44, 6, 34, [C.emerald, C.olive, C.grassD], { len: 9, wid: 2, ang: -1.4, rnd: RNG(5) });
   });
 }
@@ -6698,12 +6703,12 @@ const Audio_ = (() => {
       if (ctx && ctx.walking) {
         stepT -= dt;
         if (stepT < 0) {
-          stepT = 0.33;
+          stepT = 0.33;   // footsteps stay well under the birds and bells
           const s = ctx.surface;
-          if (s === 'path') noiseBurst(0.07, 2500, 0.8, 0.16);
-          else if (s === 'wood') { tone(160, 110, 0.08, 0.06); noiseBurst(0.04, 900, 1, 0.05); }
-          else if (s === 'sand') noiseBurst(0.09, 700, 0.5, 0.05);
-          else noiseBurst(0.06, 1200, 0.6, 0.06);
+          if (s === 'path') noiseBurst(0.07, 1500, 0.8, 0.05);
+          else if (s === 'wood') { tone(150, 105, 0.08, 0.02); noiseBurst(0.04, 700, 1, 0.018); }
+          else if (s === 'sand') noiseBurst(0.09, 650, 0.5, 0.02);
+          else noiseBurst(0.06, 1000, 0.6, 0.022);
         }
       }
     },
@@ -8215,7 +8220,7 @@ function walkableNear(it) { const p = findPath(10.5, 12.6, it.x, it.y); if (!p |
 <script>
 // Home Screen app: offline copy, keep the journal safe, and pick up new versions
 (function () {
-  var BUILD = '202612220302';
+  var BUILD = '202612220308';
   if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
