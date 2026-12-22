@@ -5988,10 +5988,10 @@ const BUILDERS = { pond: () => buildOutdoor(), beach: () => buildBeach(), columb
 // ---- dream.js ----
 // ============================================================
 // The Dr. Science dream: a cozy laboratory among the stars with
-// six glowing portals. Each one opens on a tiny, peaceful world
+// ring of glowing portals (more of them live in dream2.js). Each one opens on a tiny, peaceful world
 // with one wonder to find. Nothing here can go wrong.
 // ============================================================
-const DREAM_ORDER = ['clouds', 'moonwalk', 'glow', 'sea', 'tiny', 'dino'];
+const DREAM_ORDER = ['clouds', 'moonwalk', 'glow', 'sea', 'tiny', 'dino', 'xmas'];
 const DREAMS = {
   lab: { name: 'Dr. Science', where: 'A dream', place: 'Dr. Science\'s Laboratory', title: 'Dr. Science\'s Laboratory' },
   clouds: { name: 'The Cloud Meadow', place: 'The Cloud Meadow', glow: [255, 206, 190], hello: 'Dr. Science says: Clouds are soft tonight! Bounce along the path and find the little rain cloud.',
@@ -6006,6 +6006,14 @@ const DREAMS = {
     wonder: 'A Dewdrop Magnifying Glass', text: 'A drop of water is curved, so it bends light the way a magnifying glass does. Look through one and small things look big. On cool mornings, water from the air gathers into drops like this on every blade of grass.', fun: 'Try it at home: put one drop of water on clear plastic over a printed letter, and see the letter grow.' },
   dino: { name: 'Dinosaur Valley', place: 'Dinosaur Valley', glow: [200, 232, 130], hello: 'Dr. Science says: These gentle giants only eat plants. I think somebody in that nest is about to hatch!',
     wonder: 'A Baby Dinosaur', text: 'All dinosaurs that we know of hatched from eggs. This baby is an Astrodon, a long-necked plant eater that lived in Maryland. It is Maryland\'s state dinosaur! A baby could one day grow as long as a school bus, or even longer.', fun: 'Some dinosaurs never went away. Scientists say that birds are living dinosaurs.' },
+  xmas: { name: 'Christmas Village', place: 'Christmas Village', night: true, glow: [255, 176, 160], hello: 'Dr. Science says: Merry Christmas! Walk past the candy canes to ring their bells, then light the big tree.',
+    wonder: 'The Tree That Stays Green', text: 'Many trees drop their leaves before winter. An evergreen keeps its needles all year long. Each needle is thin and has a coat of wax, like a tiny raincoat, so the tree does not dry out in the cold.', fun: 'Catch a snowflake on a dark mitten and look closely. Most snow crystals have six sides or six points.' },
+  rainbow: { name: 'Rainbow Hills', place: 'Rainbow Hills', glow: [255, 190, 230], hello: 'Dr. Science says: Oh no, the flowers forgot their colors! Walk close to them and help them remember.',
+    wonder: 'The Whole Rainbow', text: 'A rainbow is really a circle! When we stand on the ground, the land hides the bottom part, so we see an arch. High up in an airplane, people can sometimes see the whole ring.', fun: 'Look closely at a bright rainbow. Red is on the outside and violet is on the inside.' },
+  blocks: { name: 'Block Land', place: 'Block Land', glow: [170, 226, 150], hello: 'Dr. Science says: Everything here is made of blocks! Watch the castle build itself, then stack a tower of your own.',
+    wonder: 'Crystals Shaped Like Cubes', text: 'Some real crystals grow into cubes all by themselves. Tiny bits line up in neat rows, like blocks in a box, and the rows keep growing. Salt does this. So does a golden mineral called pyrite.', fun: 'Look at a pinch of table salt through a magnifying glass. You may see tiny cubes!' },
+  princess: { name: 'The Princess Garden', place: 'The Princess Garden', glow: [246, 190, 240], hello: 'Dr. Science says: Welcome, Your Highness! Say hello to the baby dragon, then come and find your crown.',
+    wonder: 'A Crown of Jewels', text: 'Jewels are stones that form deep in the ground. Rubies and sapphires are really the same kind of stone! A tiny bit of one metal turns it red. Tiny bits of other metals turn it blue.', fun: 'Diamond is the hardest natural stone of all. It takes a diamond to scratch a diamond.' },
 };
 for (const k in DREAMS) Object.assign(DREAMS[k], { id: k, dream: true, built: true, species: [], finds: [], here: DREAMS[k].name, where: DREAMS[k].where || 'A dream' });
 const wonders = () => save.wonders || (save.wonders = {});
@@ -6096,21 +6104,22 @@ function dreamTo(id) {
   transition(() => enterDream(id), DREAMS[id].name + '…');
 }
 function enterDream(id, from) {
-  switchLevel(id); const W = G.worlds.outdoor; W.wk = 0; W.done = false; W.from = from;
+  switchLevel(id); const W = G.worlds.outdoor; W.wk = 0; W.done = false; W.ride = null; W.hideKid = false; W.jz = W.jv = 0; W.from = from;
   let s = W.start; if (id === 'lab' && from) { const q = W.portals.find(p => p.to === from); s = [q.x + q.face[0], q.y + q.face[1]]; } for (const p of W.portals) p.armed = false;
   W.dr.x = W.drAt ? W.drAt[0] : s[0] - 1.2; W.dr.y = W.drAt ? W.drAt[1] : s[1] + 0.4; W.dr.trail = []; W.dr.wave = 3; W.guideGoal = goalFor(W, id);
   enterScene('outdoor', s, Math.PI / 2); G.cam.zoom = G.cam.tz = W.zoom || 1.35; updateHud(); hideHint(); const n = wonderCount();
-  const msg = id !== 'lab' ? DREAMS[id].hello : from ? (n >= 6 ? 'Dr. Science says: Six wonders! Visit any world again, or climb into the cloud bed to wake up.' : 'Dr. Science says: Welcome back! Which one shall we try next? The cloud bed takes you home.') : 'Dr. Science says: ' + KIDS[save.who].name + ', you came! My portals are glowing tonight. Walk into any one you like.';
+  const msg = id !== 'lab' ? DREAMS[id].hello : from ? (n >= DREAM_ORDER.length ? 'Dr. Science says: You found every wonder! Visit any world again, or climb into the cloud bed to wake up.' : 'Dr. Science says: Welcome back! Which one shall we try next? The cloud bed takes you home.') : 'Dr. Science says: ' + KIDS[save.who].name + ', you came! My portals are glowing tonight. Walk into any one you like.';
   setTimeout(() => { if (G.level === id && !G.panelOpen) hint(msg, false, 8000); }, 1500);
 }
-function goalFor(W, id) { if (id === 'lab') { const q = W.portals.find(p => !wonders()[p.to]) || W.portals[0]; return [q.x + q.face[0] * 0.6, q.y + q.face[1] * 0.6]; } return W.done ? [W.home.x + 0.8, W.home.y + 0.8] : [W.wonder.x, W.wonder.y + 0.9]; }
+function goalFor(W, id) { if (id === 'lab') { const q = W.portals.find(p => !wonders()[p.to]) || W.portals[0]; return [q.x + q.face[0] * 0.6, q.y + q.face[1] * 0.6]; } return W.done ? [W.home.x + 0.8, W.home.y + 0.8] : W.wonder.at || [W.wonder.x, W.wonder.y + 0.9]; }
 function wakeUp() { sleep(save.level || 'pond', 'Day ' + (save.day + 1) + '. Good morning, ' + KIDS[save.who].name + '. What a dream!'); }
 function touchWonder(W) {
   const D = DREAMS[W.level], first = !wonders()[W.level]; if (W.opening) return; W.opening = true; W.done = true; Audio_.fanfare(); G.player.doInteract(); W.dr.wave = 3; FX.celebrate(W.wonder.x, W.wonder.y, 20, true);
   wonders()[W.level] = wonders()[W.level] || save.day; persist(); updateHud();
   setTimeout(() => { W.opening = false; if (G.worlds.outdoor !== W || G.scene !== 'outdoor' || G.fadeDir) return;
     W.guideGoal = goalFor(W, W.level); buildGuide(); const n = wonderCount();
-    if (first && n >= DREAM_ORDER.length) G.afterPanel = () => { Audio_.fanfare(); G.petalRain = 6; showPanel({ title: 'Junior Scientist!', ribbon: 'All Six Wonders Found', text: 'Dr. Science shakes your hand and pins a golden star on your shirt. "You looked closely, you asked good questions, and you were gentle with everything you met. That makes you a real scientist, ' + KIDS[save.who].name + '."', note: 'The portals stay open. Come back any night you like.' }); };
+    const all = n >= DREAM_ORDER.length;
+    if (first && (n === 6 || all)) G.afterPanel = () => { Audio_.fanfare(); G.petalRain = 6; showPanel(all ? { title: 'Star Scientist!', ribbon: 'Every Wonder Found', text: 'Dr. Science is so happy that his hair stands straight up. "You have been through every door, ' + KIDS[save.who].name + '! You looked, you listened and you wondered. I could not ask for a better partner."', note: 'The portals stay open. Come back any night you like.' } : { title: 'Junior Scientist!', ribbon: 'Six Wonders Found', text: 'Dr. Science shakes your hand and pins a golden star on your shirt. "You looked closely, you asked good questions, and you were gentle with everything you met. That makes you a real scientist, ' + KIDS[save.who].name + '."', note: 'There are more doors to try, any night you like.' }); };
     showPanel({ title: D.wonder, ribbon: first ? 'Wonder ' + n + ' of ' + DREAM_ORDER.length : 'An old friend', text: D.text, fun: D.fun, note: 'Follow the glowing footprints back to the portal when you are ready.' });
   }, 2300);
 }
@@ -6118,20 +6127,21 @@ function touchWonder(W) {
 // ---------- building a little floating world ----------
 const DM = 26;
 function startDream(id, seed, o) {
-  const W = startPlace(id, seed), D = DREAMS[id]; W.paths = []; W.actors = []; W.portals = []; W.night = !!D.night; W.bg = o.bg; W.hop = o.hop;
+  const W = startPlace(id, seed), D = DREAMS[id]; W.paths = []; W.actors = []; W.portals = []; W.rects = []; W.jz = W.jv = 0; W.night = !!D.night; W.bg = o.bg; W.hop = o.hop;
   W.isl = (x, y) => Math.hypot((x - y) / (o.rx || 14), (x + y - 26) / (o.ry || 12.4)) - 1 + Noise.n2(x * 0.32 + seed, y * 0.32) * 0.13;
   W.open = (x, y) => W.isl(x, y) < -0.09; W.zAt = () => 0;
-  W.walk = (x, y) => { if (!W.open(x, y)) return false; for (const c of W.colliders) if (Math.hypot(c.x - x, c.y - y) < c.r) return false; return true; };
+  W.walk = (x, y) => { if (!W.open(x, y)) return false; for (const q of W.rects) if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) return false; for (const c of W.colliders) if (Math.hypot(c.x - x, c.y - y) < c.r) return false; return true; };
   W.surface = () => o.step || 'grass'; W.glim = r => ({ hx: r.range(4, 22), hy: r.range(4, 22) }); W.titleCam = () => [13, 13]; W.lift = () => 34;
   W.add = a => { W.objects.push(a); W.actors.push(a); return a; };
   if (o.path) { W.path = catmull(o.path, 10); W.paths.push((x, y) => distToPolyline(x, y, W.path).d); }
   W.dr = W.add(new DrSci(0, 0)); W.interact.push({ id: 'drsci', prompt: 'Talk to Dr. Science', get x() { return W.dr.x; }, get y() { return W.dr.y; }, get m0() { return 0; }, r: 0.5, fn: () => { W.dr.wave = 2; Audio_.note(5); hint(DR_LINES[(W.dr.n = (W.dr.n || 0) + 1) % DR_LINES.length], false, 6000); } });
-  if (id !== 'lab') { W.start = o.start; W.home = W.add(new Portal(o.portal[0], o.portal[1], 'lab', [0, 0])); W.portals.push(W.home); W.interact.push({ id: 'portal', prompt: 'Back to the laboratory', x: W.home.x + 0.4, y: W.home.y + 0.4, r: 0.6, m: [W.home.x, W.home.y, 120], fn: () => W.home.go() }); W.wonder = { x: o.wonder[0], y: o.wonder[1] };
-    W.interact.push({ id: 'wonder', prompt: o.ask, x: o.wonder[0], y: o.wonder[1], r: 1.3, m: [o.wonder[0], o.wonder[1], o.wz || 70], fn: () => touchWonder(W) }); W.colliders.push({ x: o.wonder[0], y: o.wonder[1], r: o.wr || 0.8 });
+  if (id !== 'lab') { W.start = o.start; W.home = W.add(new Portal(o.portal[0], o.portal[1], 'lab', [0, 0])); W.portals.push(W.home); W.interact.push({ id: 'portal', prompt: 'Back to the laboratory', x: W.home.x + 0.4, y: W.home.y + 0.4, r: 0.6, m: [W.home.x, W.home.y, 120], fn: () => W.home.go() }); W.wonder = { x: o.wonder[0], y: o.wonder[1], at: o.at };   // at: where to stand, for wonders too tall to stand behind
+    W.interact.push({ id: 'wonder', prompt: o.ask, x: (o.at || o.wonder)[0], y: (o.at || o.wonder)[1], r: o.at ? 0.9 : 1.3, m: [o.wonder[0], o.wonder[1], o.wz || 70], fn: () => touchWonder(W) }); W.colliders.push({ x: o.wonder[0], y: o.wonder[1], r: o.wr || 0.8 });
     W.add({ x: o.wonder[0], y: o.wonder[1], draw(c) { const p = iso(this.x, this.y); o.drawWonder(c, p.x, p.y, smooth(clamp(W.wk, 0, 1)), G.t); } }); }
   W.spawn = () => []; W.ambient = o.ambient || []; W.pre = []; W.top = [];
-  W.tick = (dt, P) => { if (W.done) W.wk = Math.min(1, W.wk + dt * 0.6); for (const a of W.actors) if (a.tick) a.tick(dt, P, W); if (o.tick) o.tick(dt, P, W); };
+  W.tick = (dt, P) => { if (W.done) W.wk = Math.min(1, W.wk + dt * 0.6); if (W.jz > 0 || W.jv > 0) { W.jv -= 250 * dt; W.jz = Math.max(0, W.jz + W.jv * dt); if (!W.jz) W.jv = 0; } for (const a of W.actors) if (a.tick) a.tick(dt, P, W); if (W.ride && W.ride(dt, P)) W.ride = null; if (o.tick) o.tick(dt, P, W); };
   if (o.hop) W.zAt = () => { const P = G.player; return P ? o.hop(P.walk || 0, P.moving || 0) : 0; };
+  const zBase = W.zAt; W.zAt = (x, y) => zBase(x, y) + W.jz;   // jz: a big bounce
   W.drawWater = () => { }; W.drawExtra = (c, v) => { for (const f of W.pre) f(c, v); if (o.hop && G.player) { const p = iso(G.player.x, G.player.y), z = G.player.z || 0; groundShadow(c, p.x, p.y, Math.max(6, 15 - z * 0.15), 6, 0.35); } }; W.drawTop = (c, v) => { for (const f of W.top) f(c, v); };
   W.finish = (sky, land, rim, extra, flowers) => {
     paintPlaceGround(W, (x, y) => { const f = W.isl(x, y); if (f < 0) { const g = land(x, y, f); return g.t ? g : { t: 'grass', c: g }; } for (let k = 0.25; k < 2.4; k += 0.25) if (W.isl(x - k, y - k) < 0) return { t: 'stone', c: mix(rim[0], rim[1], k / 2.4) }; return { t: 'cloud', c: sky((x - y) * HW, (x + y) * HH, x, y) }; }, { seed: seed + 3, map: DM, pad: 300, top: 300, specks: 9000, flowers, speck: (c, px, py, T) => T.t === 'cloud' || T.nf, extra: (c, r, g) => { if (extra) extra(c, r, g, (X, Y) => { const q = unIso(X + g.ox, Y + g.oy); for (let k = 0; k < 2.6; k += 0.4) if (W.isl(q.x - k, q.y - k) < 0.05) return false; return true; }); } });
@@ -6239,36 +6249,167 @@ function makePalm(seed, s) { return sprite(200 * s, 230 * s, 100 * s, 218 * s, (
 
 // ---------- the laboratory ----------
 function buildLab() {
-  const W = startDream('lab', 7, { bg: '#241f4a', step: 'wood' }), rnd = RNG(70), H = 176; W.start = [12, 12]; W.drAt = [10.1, 11.6]; W.dr.stay = true; W.lift = () => 78; W.zoom = 1.18;
-  const inR = (x, y) => x > 3 && y > 3 && x < 18 && y < 18; W.isl = (x, y) => Math.max(3 - x, 3 - y, x - 18, y - 18) * 0.2; W.open = (x, y) => x > 3.7 && y > 3.7 && x < 17.6 && y < 17.6;
-  const spots = { clouds: [4.3, 15, 1.7, 0.2], moonwalk: [4.3, 11, 1.7, 0.2], glow: [4.3, 7, 1.7, 0.4], sea: [7.6, 4.3, 0.4, 1.7], tiny: [11.6, 4.3, 0.2, 1.7], dino: [15.6, 4.3, 0.2, 1.7] };
+  const W = startDream('lab', 7, { bg: '#241f4a', step: 'wood' }), rnd = RNG(70), H = 176; W.start = [12.6, 12.6]; W.drAt = [10.8, 12.4]; W.dr.stay = true; W.lift = () => 104; W.zoom = 1.08;
+  W.isl = (x, y) => Math.max(3 - x, 3 - y, x - 23, y - 23) * 0.2; W.open = (x, y) => x > 3.7 && y > 3.7 && x < 22.6 && y < 22.6;
+  const spots = {}, wallL = ['glow', 'moonwalk', 'xmas', 'clouds', 'rainbow'], wallR = ['sea', 'tiny', 'dino', 'blocks', 'princess'];   // five doors to a wall, from the corner outward
+  wallL.forEach((id, i) => { if (DREAM_ORDER.includes(id)) spots[id] = [4.3, 6.4 + i * 3.5, 1.7, 0.2]; }); wallR.forEach((id, i) => { if (DREAM_ORDER.includes(id)) spots[id] = [6.4 + i * 3.5, 4.3, 0.2, 1.7]; });
   for (const id of DREAM_ORDER) { const [x, y, a, b] = spots[id], q = W.add(new Portal(x, y, id, [a, b])); W.portals.push(q); W.interact.push({ id: 'portal', prompt: 'Step into ' + DREAMS[id].name.replace(/^The /, 'the '), x: x + a * 0.35, y: y + b * 0.35, r: 0.8, m: [x, y, 128], fn: () => q.go() }); }
   // walls: midnight-blue plaster with timber, a big star window, and a shelf for every wonder
-  const wall = worldSprite(3, 3, 18, 18, H, 30, (c, P) => {
+  const wall = worldSprite(3, 3, 23, 23, H, 30, (c, P) => {
     const face = (pts, base, ang) => paintPoly(c, pts, base, { rnd, cols: [base, mix(base, C.lavender, 0.25), mix(base, C.warmLight, 0.16)], len: 22, wid: 9, ang, angJ: 0.3 });
-    face([P(3, 18, 0), P(3, 3, 0), P(3, 3, H), P(3, 18, H)], [104, 112, 158], -0.46); face([P(3, 3, 0), P(18, 3, 0), P(18, 3, H), P(3, 3, H)], [122, 126, 170], 0.46);
+    face([P(3, 23, 0), P(3, 3, 0), P(3, 3, H), P(3, 23, H)], [104, 112, 158], -0.46); face([P(3, 3, 0), P(23, 3, 0), P(23, 3, H), P(3, 3, H)], [122, 126, 170], 0.46);
     const line = (a, b, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }, beam = (a, b, w) => { line(a, b, w + 2, 'rgba(50,30,30,0.6)'); line(a, b, w, '#8a5f42'); line([a[0] - w * 0.2, a[1] - w * 0.2], [b[0] - w * 0.2, b[1] - w * 0.2], w * 0.25, 'rgba(240,200,150,0.5)'); };
-    for (const u of [5, 9, 13, 17]) { beam(P(3, u, 0), P(3, u, H), 7); } for (const u of [5.6, 9.6, 13.6]) beam(P(u, 3, 0), P(u, 3, H), 7); beam(P(3, 18, H), P(3, 3, H), 9); beam(P(3, 3, H), P(18, 3, H), 9); beam(P(3, 3, 0), P(3, 3, H), 9); beam(P(3, 18, 3), P(3, 3, 3), 8); beam(P(3, 3, 3), P(18, 3, 3), 8);
+    for (const u of [8.15, 11.65, 15.15, 18.65, 22.6]) { beam(P(3, u, 0), P(3, u, H), 7); } for (const u of [8.15, 11.65, 15.15, 18.65, 22.6]) beam(P(u, 3, 0), P(u, 3, H), 7); beam(P(3, 23, H), P(3, 3, H), 9); beam(P(3, 3, H), P(23, 3, H), 9); beam(P(3, 3, 0), P(3, 3, H), 9); beam(P(3, 23, 3), P(3, 3, 3), 8); beam(P(3, 3, 3), P(23, 3, 3), 8);
     // fairy lights and chalk doodles
-    for (let i = 0; i < 38; i++) { const k = i / 19, onL = k < 1, u = onL ? 18 - k * 15 : 3 + (k - 1) * 15, sag = Math.sin((i % 6) / 6 * Math.PI) * 12, q = onL ? P(3, u, H - 12 - sag) : P(u, 3, H - 12 - sag); softBlob(c, q[0], q[1], 12, [[255, 220, 140], [255, 170, 190], [150, 230, 230]][i % 3], 0.6); el(c, q[0], q[1], 2.4, 2.8, 0, '#fff8dc'); }
-    c.strokeStyle = 'rgba(244,240,255,0.5)'; c.lineWidth = 1.4; c.font = 'italic 15px Georgia'; c.fillStyle = 'rgba(244,240,255,0.55)'; for (const [u, w, T] of [[13.1, 'l', 'I wonder…'], [9.2, 'l', '1 + 1 = 2'], [9.4, 'r', 'H₂O'], [13.4, 'r', 'Why?']]) { const q = w === 'l' ? P(3, u, 66) : P(u, 3, 66); c.save(); c.translate(...q); c.transform(1, w === 'l' ? -0.5 : 0.5, 0, 1, 0, 0); c.fillText(T, -24, 0); c.beginPath(); c.arc(4, 22, 9, 0, 6); c.stroke(); c.restore(); }
+    for (let i = 0; i < 50; i++) { const k = i / 25, onL = k < 1, u = onL ? 23 - k * 20 : 3 + (k - 1) * 20, sag = Math.sin((i % 6) / 6 * Math.PI) * 12, q = onL ? P(3, u, H - 12 - sag) : P(u, 3, H - 12 - sag); softBlob(c, q[0], q[1], 12, [[255, 220, 140], [255, 170, 190], [150, 230, 230]][i % 3], 0.6); el(c, q[0], q[1], 2.4, 2.8, 0, '#fff8dc'); }
   }); W.flat.push(wall);
   // a small keepsake above each portal once its wonder is found
   W.pre.push(c => { for (const id of DREAM_ORDER) { const [x, y] = spots[id], q = iso(x < 5 ? 3 : x, x < 5 ? y : 3, 146), got = wonders()[id], X = q.x, Y = q.y; c.fillStyle = '#7a523a'; c.save(); c.translate(X, Y); c.transform(1, x < 5 ? -0.5 : 0.5, 0, 1, 0, 0); c.fillRect(-24, 0, 48, 6); c.fillStyle = 'rgba(240,200,150,0.6)'; c.fillRect(-24, 0, 48, 1.6); c.restore(); if (got) { softBlob(c, X, Y - 12, 30, DREAMS[id].glow, 0.7 + Math.sin(G.t * 2 + x) * 0.1); keepWonder(c, id, X, Y); } else { c.strokeStyle = 'rgba(244,240,255,0.55)'; c.lineWidth = 1.4; c.setLineDash([3, 4]); c.beginPath(); c.arc(X, Y - 13, 10, 0, 7); c.stroke(); c.setLineDash([]); } } });
   // a round rug, the workbench, a telescope and the cloud bed that takes you home
-  W.objects.push({ x: 6.6, y: 16.2, draw(c) { const p = iso(this.x, this.y), t = G.t; c.drawImage(bench.img, bench.sx, bench.sy); [[-34, '#6fd0c0', 0], [-6, '#f0a0b8', 1], [22, '#f3cf6a', 2]].forEach(([a, k, i]) => { const X = p.x + a, Y = p.y - 34 + a * 0.5 + 8; softBlob(c, X, Y - 8, 18, hex(k), 0.45); flask(c, X, Y, k, i); for (let j = 0; j < 4; j++) { const q = (t * 0.45 + j * 0.25 + i * 0.13) % 1; c.globalAlpha = (1 - q) * 0.85; el(c, X + Math.sin(t * 3 + j * 2) * 4, Y - 28 - q * 40, 1.5 + q * 3.5, 1.5 + q * 3.5, 0, k); c.globalAlpha = 1; } }); } });
-  const bench = worldSprite(5.2, 15.5, 8, 16.9, 60, 20, (c, P) => { groundShadow(c, P(6.6, 16.2, 0)[0], P(6.6, 16.2, 0)[1], 60, 24, 0.35); isoBox(c, P, 5.3, 15.6, 7.9, 16.8, 0, 28, [176, 128, 88], [138, 94, 66], [110, 72, 58], rnd); isoBox(c, P, 5.2, 15.5, 8, 16.9, 28, 33, [206, 160, 112], [160, 112, 78], [130, 88, 66], rnd); }); for (const x of [5.6, 6.3, 7, 7.6]) W.colliders.push({ x, y: 16.2, r: 0.85 });
-  W.addSprite(makeTelescope(), 16.4, 9.4, 0.8, { noSway: true }); W.addSprite(makeFern(701), 16.8, 7, 0); W.addSprite(makeFern(702), 4.6, 17.2, 0); const bk = sprite(60, 50, 30, 42, (c) => { groundShadow(c, 32, 42, 26, 8, 0.35); [['#c4473a', 0], ['#4a7a9a', 1], ['#d9a94a', 2], ['#6f8a5a', 3]].forEach(([k, i]) => { pa2(c, [[8 + i * 2, 36 - i * 8], [30, 45 - i * 8], [53 - i * 2, 35 - i * 8], [53 - i * 2, 29 - i * 8], [30, 38 - i * 8], [8 + i * 2, 29 - i * 8]], k); pa2(c, [[8 + i * 2, 29 - i * 8], [30, 38 - i * 8], [53 - i * 2, 29 - i * 8], [31, 20 - i * 8]], i === 3 ? k : '#efe4cc'); }); }); W.addSprite(bk, 9.6, 16.6, 0.5, { noSway: true });
-  const bed = puff(77, 1.25, [C.white, [236, 230, 250], [255, 236, 232]]); W.add({ x: 15.4, y: 15.4, draw(c) { const p = iso(this.x, this.y), b = Math.sin(G.t * 1.2) * 3; groundShadow(c, p.x, p.y + 6, 66, 18, 0.35); c.drawImage(bed.img, p.x - bed.ax, p.y - bed.ay + b); c.save(); c.translate(p.x, p.y - 44 + b); pa(c, 'M-44 8 Q-20 -10 10 -2 Q44 6 48 24 Q10 40 -30 28Z', '#7f8fc8', 0.9); for (const [a, q] of [[-20, 10], [0, 14], [20, 20], [-6, 24], [30, 24]]) starPt(c, a, q, 5, '#fbe7a8'); el(c, -30, 2, 17, 10, 0.3, '#fffaf0', 0.8); c.restore(); c.save(); c.translate(p.x + 46, p.y - 94 + b); c.globalCompositeOperation = 'lighter'; softBlob(c, 0, 0, 34, [255, 236, 170], 0.5); c.restore(); c.save(); c.translate(p.x + 46, p.y - 94 + b); pa(c, 'M4 -14 Q-14 -10 -12 4 Q-8 16 8 13 Q-3 8 -3 -1 Q-3 -10 4 -14Z', '#fbe7a8', 0.7); c.restore(); } }); W.colliders.push({ x: 15.4, y: 15.4, r: 1.1 });
-  W.interact.push({ id: 'cloudbed', prompt: 'Climb into the cloud bed and wake up at home', x: 15.4, y: 15.4, r: 1.5, m: [15.4, 15.4, 84], fn: wakeUp });
-  W.top.push(c => { for (let i = 0; i < 14; i++) { const t = G.t * 0.2 + i * 1.7, q = iso(10.5 + Math.sin(t) * 6, 10.5 + Math.cos(t * 1.3) * 6, 70 + Math.sin(t * 2) * 34); softBlob(c, q.x, q.y, 9, C.warmLight, 0.3); starPt(c, q.x, q.y, 3 + Math.sin(G.t * 3 + i) * 1.4, 'rgba(255,248,214,0.9)'); } });
-  return W.finish(skyMix([36, 34, 84], [74, 62, 128], [152, 104, 150]), (x, y) => { const d = Math.hypot(x - 11.4, y - 11.4), n = Noise.n2(x * 0.5, Math.floor(y) * 7.3); if (d < 3.7) { const s = 5, a = Math.atan2(y - 11.4, x - 11.4), star = d < 1.5 + 0.75 * Math.cos(a * s); return { t: 'stone', nf: true, c: d > 3.4 ? [226, 190, 120] : star ? [246, 222, 150] : d > 2.9 ? [196, 110, 120] : [84, 110, 160] }; } let c = mix([178, 128, 88], [206, 158, 112], clamp(0.5 + n, 0, 1)); for (const id of DREAM_ORDER) { const [a, b] = spots[id]; c = mix(c, DREAMS[id].glow, 0.4 * Math.max(0, 1 - Math.hypot(x - a, y - b) / 2.4)); } return { t: 'street', nf: true, c }; }, [[134, 92, 74], [60, 46, 88]], (c, r, g, free) => { c.strokeStyle = 'rgba(84,50,44,0.5)'; c.lineWidth = 1.6; for (let k = 4; k < 18; k++) { const h = Math.sqrt(Math.max(0, 13.7 - (k - 11.4) ** 2)), seg = (a, b) => { const p = iso(a, k), q = iso(b, k); c.beginPath(); c.moveTo(p.x - g.ox, p.y - g.oy); c.lineTo(q.x - g.ox, q.y - g.oy); c.stroke(); }; if (h) { seg(3, 11.4 - h); seg(11.4 + h, 18); } else seg(3, 18); } for (let i = 0; i < 480; i++) { const X = r() * g.w, Y = r() * g.h; if (free(X, Y)) { if (r() < 0.12) softBlob(c, X, Y, 12, [255, 236, 200], 0.5); const q = 0.6 + r() * 1.4; el(c, X, Y, q, q, 0, '#fdf6e6'); } } });
+  W.objects.push({ x: 10.6, y: 19.6, draw(c) { const p = iso(this.x, this.y), t = G.t; c.drawImage(bench.img, bench.sx, bench.sy); [[-34, '#6fd0c0', 0], [-6, '#f0a0b8', 1], [22, '#f3cf6a', 2]].forEach(([a, k, i]) => { const X = p.x + a, Y = p.y - 34 + a * 0.5 + 8; softBlob(c, X, Y - 8, 18, hex(k), 0.45); flask(c, X, Y, k, i); for (let j = 0; j < 4; j++) { const q = (t * 0.45 + j * 0.25 + i * 0.13) % 1; c.globalAlpha = (1 - q) * 0.85; el(c, X + Math.sin(t * 3 + j * 2) * 4, Y - 28 - q * 40, 1.5 + q * 3.5, 1.5 + q * 3.5, 0, k); c.globalAlpha = 1; } }); } });
+  const bench = worldSprite(9.2, 18.9, 12, 20.3, 60, 20, (c, P) => { groundShadow(c, P(10.6, 19.6, 0)[0], P(10.6, 19.6, 0)[1], 60, 24, 0.35); isoBox(c, P, 9.3, 19, 11.9, 20.2, 0, 28, [176, 128, 88], [138, 94, 66], [110, 72, 58], rnd); isoBox(c, P, 9.2, 18.9, 12, 20.3, 28, 33, [206, 160, 112], [160, 112, 78], [130, 88, 66], rnd); }); for (const x of [9.6, 10.3, 11, 11.6]) W.colliders.push({ x, y: 19.6, r: 0.85 });
+  W.addSprite(makeTelescope(), 19.4, 11.4, 0.8, { noSway: true }); W.addSprite(makeFern(701), 22, 8.4, 0); W.addSprite(makeFern(702), 8.2, 22, 0); const bk = sprite(60, 50, 30, 42, (c) => { groundShadow(c, 32, 42, 26, 8, 0.35); [['#c4473a', 0], ['#4a7a9a', 1], ['#d9a94a', 2], ['#6f8a5a', 3]].forEach(([k, i]) => { pa2(c, [[8 + i * 2, 36 - i * 8], [30, 45 - i * 8], [53 - i * 2, 35 - i * 8], [53 - i * 2, 29 - i * 8], [30, 38 - i * 8], [8 + i * 2, 29 - i * 8]], k); pa2(c, [[8 + i * 2, 29 - i * 8], [30, 38 - i * 8], [53 - i * 2, 29 - i * 8], [31, 20 - i * 8]], i === 3 ? k : '#efe4cc'); }); }); W.addSprite(bk, 14.2, 20.6, 0.5, { noSway: true });
+  const bed = puff(77, 1.25, [C.white, [236, 230, 250], [255, 236, 232]]); W.add({ x: 18.6, y: 18.6, draw(c) { const p = iso(this.x, this.y), b = Math.sin(G.t * 1.2) * 3; groundShadow(c, p.x, p.y + 6, 66, 18, 0.35); c.drawImage(bed.img, p.x - bed.ax, p.y - bed.ay + b); c.save(); c.translate(p.x, p.y - 44 + b); pa(c, 'M-44 8 Q-20 -10 10 -2 Q44 6 48 24 Q10 40 -30 28Z', '#7f8fc8', 0.9); for (const [a, q] of [[-20, 10], [0, 14], [20, 20], [-6, 24], [30, 24]]) starPt(c, a, q, 5, '#fbe7a8'); el(c, -30, 2, 17, 10, 0.3, '#fffaf0', 0.8); c.restore(); c.save(); c.translate(p.x + 46, p.y - 94 + b); c.globalCompositeOperation = 'lighter'; softBlob(c, 0, 0, 34, [255, 236, 170], 0.5); c.restore(); c.save(); c.translate(p.x + 46, p.y - 94 + b); pa(c, 'M4 -14 Q-14 -10 -12 4 Q-8 16 8 13 Q-3 8 -3 -1 Q-3 -10 4 -14Z', '#fbe7a8', 0.7); c.restore(); } }); W.colliders.push({ x: 18.6, y: 18.6, r: 1.1 });
+  W.interact.push({ id: 'cloudbed', prompt: 'Climb into the cloud bed and wake up at home', x: 18.6, y: 18.6, r: 1.5, m: [18.6, 18.6, 84], fn: wakeUp });
+  W.top.push(c => { for (let i = 0; i < 14; i++) { const t = G.t * 0.2 + i * 1.7, q = iso(13 + Math.sin(t) * 7, 13 + Math.cos(t * 1.3) * 6, 70 + Math.sin(t * 2) * 34); softBlob(c, q.x, q.y, 9, C.warmLight, 0.3); starPt(c, q.x, q.y, 3 + Math.sin(G.t * 3 + i) * 1.4, 'rgba(255,248,214,0.9)'); } });
+  return W.finish(skyMix([36, 34, 84], [74, 62, 128], [152, 104, 150]), (x, y) => { const d = Math.hypot(x - 13.4, y - 13.4), n = Noise.n2(x * 0.5, Math.floor(y) * 7.3); if (d < 3.7) { const s = 5, a = Math.atan2(y - 13.4, x - 13.4), star = d < 1.5 + 0.75 * Math.cos(a * s); return { t: 'stone', nf: true, c: d > 3.4 ? [226, 190, 120] : star ? [246, 222, 150] : d > 2.9 ? [196, 110, 120] : [84, 110, 160] }; } let c = mix([178, 128, 88], [206, 158, 112], clamp(0.5 + n, 0, 1)); for (const id of DREAM_ORDER) { const [a, b] = spots[id]; c = mix(c, DREAMS[id].glow, 0.4 * Math.max(0, 1 - Math.hypot(x - a, y - b) / 2.4)); } return { t: 'street', nf: true, c }; }, [[134, 92, 74], [60, 46, 88]], (c, r, g, free) => { c.strokeStyle = 'rgba(84,50,44,0.5)'; c.lineWidth = 1.6; for (let k = 4; k < 23; k++) { const h = Math.sqrt(Math.max(0, 13.7 - (k - 13.4) ** 2)), seg = (a, b) => { const p = iso(a, k), q = iso(b, k); c.beginPath(); c.moveTo(p.x - g.ox, p.y - g.oy); c.lineTo(q.x - g.ox, q.y - g.oy); c.stroke(); }; if (h) { seg(3, 13.4 - h); seg(13.4 + h, 23); } else seg(3, 23); } for (let i = 0; i < 480; i++) { const X = r() * g.w, Y = r() * g.h; if (free(X, Y)) { if (r() < 0.12) softBlob(c, X, Y, 12, [255, 236, 200], 0.5); const q = 0.6 + r() * 1.4; el(c, X, Y, q, q, 0, '#fdf6e6'); } } });
 }
 function flask(c, x, y, col, k) { c.save(); c.translate(x, y); if (k === 1) { el(c, 0, -9, 10, 10, 0, 'rgba(230,246,250,0.6)', 0.7); c.beginPath(); c.arc(0, -9, 8.6, 0.05, 3.09); c.fillStyle = col; c.fill(); pa(c, 'M-3 -18 L-3 -28 L3 -28 L3 -18Z', 'rgba(230,246,250,0.6)', 0.6); } else { pa(c, 'M-3 -28 L3 -28 L3 -17 L11 0 L-11 0 L-3 -17Z', 'rgba(230,246,250,0.6)', 0.7); pa(c, 'M-6.4 -9 L6.4 -9 L10 -1 L-10 -1Z', col, 0.3); } ps(c, 'M-5 -28 L5 -28', '#cfe2ea', 2.4); el(c, -4, -8, 1.4, 3, 0.4, 'rgba(255,255,255,0.8)'); c.restore(); }
 function makeTelescope() { return sprite(130, 140, 62, 128, (c) => { groundShadow(c, 64, 128, 36, 11, 0.35); ps(c, 'M62 76 L36 128 M62 76 L90 126 M62 76 L64 132', '#5a3a26', 5.4); ps(c, 'M62 76 L36 128 M62 76 L90 126 M62 76 L64 132', '#a8764e', 3.6); c.save(); c.translate(62, 68); c.rotate(-0.62); pa(c, 'M-44 -7 L10 -10 L10 10 L-44 7Z', '#c99a4a', 0.9); pa(c, 'M10 -13 L50 -15 L50 15 L10 13Z', '#e0b765', 0.9); ps(c, 'M-40 -4 L48 -10', 'rgba(255,248,214,0.7)', 2.4); el(c, 50, 0, 5, 15, 0, '#a8dcea', 0.8); pa(c, 'M-54 -5 L-44 -5 L-44 5 L-54 5Z', '#5a4a48', 0.7); c.restore(); }); }
-function keepWonder(c, id, x, y) { c.save(); c.translate(x, y - 12); if (id === 'clouds') ['#d6606e', '#f3dc84', '#86bf88', '#6fa0dc'].forEach((k, i) => { c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(0, 8, 16 - i * 3, Math.PI, 0); c.stroke(); }); if (id === 'moonwalk') paintEarth(c, 0, 0, 11); if (id === 'glow') { ps(c, 'M0 10 L0 0', '#d8f6dc', 4); pa(c, 'M-12 1 Q0 -18 12 1Z', '#98f0b4', 0.6); } if (id === 'sea') { el(c, 0, 0, 10, 10, 0, '#fbf0ea', 0.7); el(c, -3, -4, 3, 2.2, -0.5, '#fff'); } if (id === 'tiny') { pa(c, 'M0 -14 Q12 2 0 10 Q-12 2 0 -14Z', 'rgba(170,222,240,0.95)', 0.7); el(c, -2.6, 2, 2, 3, 0.3, '#fff'); } if (id === 'dino') { pa(c, 'M0 -14 Q11 -8 10 3 Q8 11 0 11 Q-8 11 -10 3 Q-11 -8 0 -14Z', '#f0e6cc', 0.7); el(c, -3, -2, 2, 1.6, 0, '#a8bf94'); el(c, 4, 3, 2, 1.6, 0, '#a8bf94'); } c.restore(); }
+function keepWonder(c, id, x, y) { c.save(); c.translate(x, y - 12); if (id === 'xmas') { for (const [b, w] of [[10, 12], [3, 9.6], [-4, 7]]) pa2(c, [[-w, b], [0, b - 12], [w, b]], '#4a8a62'); for (const [a, b, k] of [[-5, 7, '#ff9a8a'], [4, 6, '#ffe08a'], [-2, 0, '#9adcf4'], [3, -5, '#ff9a8a']]) el(c, a, b, 1.7, 1.7, 0, k); starPt(c, 0, -16, 6, '#fff0a8'); }
+  if (id === 'rainbow') ['#d6606e', '#f3dc84', '#86bf88', '#6fa0dc', '#a48cd8'].forEach((k, i) => { c.strokeStyle = k; c.lineWidth = 2.4; c.beginPath(); c.arc(0, -2, 14 - i * 2.3, 0, 7); c.stroke(); });
+  if (id === 'blocks') { c.save(); c.translate(0, 4); liveBox(c, -0.3, -0.3, 0, 0.6, 0.6, 21, [236, 196, 100]); c.restore(); }
+  if (id === 'princess') { c.save(); c.translate(0, 10); drawCrown(c, 1.5); c.restore(); }
+  if (id === 'clouds') ['#d6606e', '#f3dc84', '#86bf88', '#6fa0dc'].forEach((k, i) => { c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(0, 8, 16 - i * 3, Math.PI, 0); c.stroke(); }); if (id === 'moonwalk') paintEarth(c, 0, 0, 11); if (id === 'glow') { ps(c, 'M0 10 L0 0', '#d8f6dc', 4); pa(c, 'M-12 1 Q0 -18 12 1Z', '#98f0b4', 0.6); } if (id === 'sea') { el(c, 0, 0, 10, 10, 0, '#fbf0ea', 0.7); el(c, -3, -4, 3, 2.2, -0.5, '#fff'); } if (id === 'tiny') { pa(c, 'M0 -14 Q12 2 0 10 Q-12 2 0 -14Z', 'rgba(170,222,240,0.95)', 0.7); el(c, -2.6, 2, 2, 3, 0.3, '#fff'); } if (id === 'dino') { pa(c, 'M0 -14 Q11 -8 10 3 Q8 11 0 11 Q-8 11 -10 3 Q-11 -8 0 -14Z', '#f0e6cc', 0.7); el(c, -3, -2, 2, 1.6, 0, '#a8bf94'); el(c, 4, 3, 2, 1.6, 0, '#a8bf94'); } c.restore(); }
 Object.assign(BUILDERS, { lab: buildLab, clouds: buildClouds, moonwalk: buildMoonwalk, glow: buildGlow, sea: buildSea, tiny: buildTiny, dino: buildDino });
 POSTCARDS.lab = (x, w, h, r) => { skyFill(x, w, h, '#2a2a66', '#a878a8'); starDots(x, w, h, 40, r); for (const [a, id] of [[0.2, 'clouds'], [0.82, 'tiny']]) { const S = portalSprite(id), k = h * 0.66 / S.h; softBlob(x, w * a, h * 0.5, h * 0.42, DREAMS[id].glow, 0.7); x.drawImage(S.img, w * a - S.w * k / 2, h * 0.2, S.w * k, S.h * k); } drawDrSci(x, w * 0.51, h * 0.97, { face: 1.4, t: 1, wave: 1, moving: 0, walk: 0 }, h / 78); };
+
+// ---- dream2.js ----
+// ============================================================
+// More doors in Dr. Science's laboratory: Christmas Village,
+// Rainbow Hills, Block Land and the Princess Garden, plus one
+// small playful touch for each of the first six worlds.
+// ============================================================
+
+// ---------- shared bits ----------
+// something that notices the child: enter() runs as they come close, k eases 0..1 while they stay
+class Toy {
+  constructor(x, y, R0, o) { this.x = x; this.y = y; this.R = R0; this.k = 0; this.on = false; this.t = x * 1.7 + y; this.rate = 4; Object.assign(this, o); }
+  tick(dt, P, W) {
+    this.t += dt; const d = Math.hypot(P.x - this.x, P.y - this.y);
+    if (d < this.R) { if (!this.on) { this.on = true; if (this.enter) this.enter(W, P); } } else if (d > this.R + 0.5) this.on = false;
+    this.k = lerp(this.k, this.on ? 1 : 0, Math.min(1, dt * this.rate)); if (this.step) this.step(dt, P, W);
+  }
+  draw(c) { const p = iso(this.x, this.y); this.pic(c, p.x, p.y, this.k, this.t); }
+}
+// a small sprite painted in tile coordinates around its own foot
+function tileSprite(x0, y0, x1, y1, z, pad, paint) { const s = worldSprite(x0, y0, x1, y1, z, pad, paint); return { img: s.img, ax: -s.sx, ay: -s.sy, w: s.img.width, h: s.img.height }; }
+function bigThing(W, x0, y0, x1, y1, z, pad, paint) { const s = worldSprite(x0, y0, x1, y1, z, pad, paint); W.objects.push({ type: 'big', box: [x0, y0, x1, y1], x: x1, y: y1, img: s.img, sx: s.sx, sy: s.sy }); W.rects.push([x0 - 0.3, y0 - 0.3, x1 + 0.35, y1 + 0.35]); }
+const putSprite = (c, S, x, y) => c.drawImage(S.img, x - S.ax, y - S.ay);
+// room to stand, away from the given spots [x, y, r]
+const clearOf = list => (x, y) => list.every(([a, b, r]) => Math.hypot(x - a, y - b) > r);
+function edgeRing(ru, rv, step, fn) { for (let a = 0.1, i = 0; a < 6.3; a += step, i++) { const u = Math.cos(a) * ru, v = Math.sin(a) * rv; fn(13 + (v + u) / 2, 13 + (v - u) / 2, v, i); } }
+function footprints(W, col) {
+  const prints = []; let last = null, side = 1;
+  W.actors.push({ tick(dt, P) { if (!last || Math.hypot(P.x - last[0], P.y - last[1]) > 0.5) { if (last) prints.push([P.x, P.y, side = -side]); last = [P.x, P.y]; if (prints.length > 70) prints.shift(); } } });
+  W.pre.push(c => { for (const [x, y, s] of prints) { const p = iso(x, y); el(c, p.x + s * 3.4, p.y + s, 3.4, 2, 0.3, col); } });
+}
+function poly3(c, pts, f) { c.fillStyle = f; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); }
+// a plain little box in local tile units, drawn live: top, left and right faces
+function liveBox(c, x0, y0, z0, w, d, h, col) {
+  const q = (x, y, z) => [(x - y) * HW, (x + y) * HH - z], a = x0 + w, b = y0 + d, t = z0 + h;
+  const R3 = [q(a, b, z0), q(a, y0, z0), q(a, y0, t), q(a, b, t)], L3 = [q(x0, b, z0), q(a, b, z0), q(a, b, t), q(x0, b, t)], T3 = [q(x0, y0, t), q(a, y0, t), q(a, b, t), q(x0, b, t)];
+  for (const [f, k] of [[L3, col], [R3, mix(col, C.violet, 0.32)], [T3, mix(col, C.warmLight, 0.38)]]) { poly3(c, f, rgba(k)); c.strokeStyle = 'rgba(70,45,50,0.5)'; c.lineWidth = 0.8; c.stroke(); }
+}
+
+// ============================================================
+// Christmas Village
+// ============================================================
+const JINGLE = [2, 2, 2, 2, 2, 2, 2, 3, 0, 1, 2];   // "Jingle Bells", one bell for every candy cane
+PORTAL_ART.xmas = (x, w, h, r) => {
+  skyFill(x, w, h, '#232a5e', '#7a6aa8'); starDots(x, w, h * 0.6, 26, r); clump(x, w / 2, h * 0.9, w * 0.62, h * 0.18, 90, [C.white, [214, 222, 244], [196, 204, 236]], { rnd: r, len: 13, wid: 7, ang: 0, angJ: 0.4 });
+  for (let i = 0; i < 6; i++) clump(x, w * 0.5, h * (0.76 - i * 0.075), w * (0.27 - i * 0.04), h * 0.05, 34, [C.darkLeaf, C.emerald, [70, 116, 92]], { rnd: r, len: 9, wid: 4, light: true });
+  for (let i = 0; i < 16; i++) { const k = r(), X = w * 0.5 + (r() * 2 - 1) * w * 0.24 * (1 - k), Y = h * (0.78 - k * 0.4); softBlob(x, X, Y, 6, [[255, 210, 120], [255, 130, 130], [140, 220, 255]][i % 3], 0.8); el(x, X, Y, 1.5, 1.5, 0, '#fff6dc'); }
+  softBlob(x, w * 0.5, h * 0.33, 17, [255, 232, 150], 0.9); starPt(x, w * 0.5, h * 0.33, 8, '#fff3b8');
+};
+function paintSnowHouse(c, P, x0, y0, x1, y1, wall, trim, seed) {
+  const rnd = RNG(seed), H = 50, RZ = 46, m = (y0 + y1) / 2, o = 0.3, tone = (k, a) => mix(k, C.violet, a), w2 = mix(wall, C.warmLight, 0.2);
+  groundShadow(c, P(x1, y1, 0)[0] - 20, P(x1, y1, 0)[1] - 10, 120, 40, 0.3);
+  paintPoly(c, [P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, H), P(x0, y1, H)], wall, { rnd, cols: [wall, w2, tone(wall, 0.15)], len: 10, wid: 4, ang: 0.46, angJ: 0.2 });
+  const gb = tone(wall, 0.22); paintPoly(c, [P(x1, y1, 0), P(x1, y0, 0), P(x1, y0, H), P(x1, m, H + RZ), P(x1, y1, H)], gb, { rnd, cols: [gb, tone(wall, 0.32), wall], len: 10, wid: 4, ang: -0.46, angJ: 0.2 });
+  // a warm window or two, and a round-topped door with a wreath
+  const pane = (a, b) => { const g = b(0.5, 0.5); softBlob(c, g[0], g[1], 34, [255, 206, 120], 0.55); poly3(c, [b(0, 0), b(1, 0), b(1, 1), b(0, 1)], '#ffe2a0'); c.strokeStyle = rgba(trim); c.lineWidth = 3; c.stroke(); c.lineWidth = 1.6; for (const [p, q] of [[[0.5, 0], [0.5, 1]], [[0, 0.5], [1, 0.5]]]) { c.beginPath(); c.moveTo(...b(...p)); c.lineTo(...b(...q)); c.stroke(); } c.strokeStyle = '#fbfaf6'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(...b(-0.1, -0.06)); c.lineTo(...b(1.1, -0.06)); c.stroke(); };
+  const L = x1 - x0; for (const u of [0.1, 0.68]) pane(0, (a, b) => P(x0 + L * (u + a * 0.22), y1, 18 + b * 20)); pane(1, (a, b) => P(x1, m + 0.42 - a * 0.84, 46 + b * 20));
+  const D = (a, z) => P(x0 + L * (0.4 + a * 0.2), y1, z); poly3(c, [D(0, 0), D(1, 0), D(1, 30), D(0.8, 36), D(0.5, 38), D(0.2, 36), D(0, 30)], rgba(trim)); ink(c, 1); const wr = D(0.5, 25); c.strokeStyle = '#3f7a52'; c.lineWidth = 3.4; c.beginPath(); c.arc(wr[0], wr[1], 5, 0, 7); c.stroke(); el(c, wr[0], wr[1] + 5, 1.8, 1.8, 0, '#d6504a');
+  // deep snow on the roof
+  const snow = [[246, 246, 250], [226, 232, 248], [252, 248, 240]]; paintPoly(c, [P(x0 - o, y0 - o, H - 8), P(x1 + o, y0 - o, H - 8), P(x1 + o, m, H + RZ + 5), P(x0 - o, m, H + RZ + 5)], [208, 214, 238], { rnd, cols: snow, len: 14, wid: 6, ang: 0.46 });
+  paintPoly(c, [P(x0 - o, y1 + o, H - 8), P(x1 + o, y1 + o, H - 8), P(x1 + o, m, H + RZ + 5), P(x0 - o, m, H + RZ + 5)], [238, 240, 250], { rnd, cols: snow, len: 16, wid: 7, ang: 0.46, angJ: 0.3 });
+  c.lineCap = 'round'; c.strokeStyle = '#fdfcf8'; c.lineWidth = 9; c.beginPath(); c.moveTo(...P(x1 + o, y1 + o, H - 8)); c.lineTo(...P(x1 + o, m, H + RZ + 5)); c.lineTo(...P(x1 + o, y0 - o, H - 8)); c.stroke(); c.beginPath(); c.moveTo(...P(x0 - o, y1 + o, H - 8)); c.lineTo(...P(x1 + o, y1 + o, H - 8)); c.stroke();
+  for (let i = 0; i < 15; i++) { const a = P(lerp(x0 - o, x1 + o, (i + 0.5) / 15), y1 + o, H - 12), k = [[255, 206, 110], [255, 120, 120], [130, 214, 240], [150, 224, 150]][i % 4]; softBlob(c, a[0], a[1] + 4, 9, k, 0.8); el(c, a[0], a[1] + 4, 2.1, 2.6, 0, rgba(mix(k, C.white, 0.4))); }
+  const ch = P(x0 + L * 0.25, m + 0.1, H + RZ - 12); c.fillStyle = '#a86a5a'; c.fillRect(ch[0] - 9, ch[1] - 26, 18, 32); ink(c, 0.8); clump(c, ch[0], ch[1] - 28, 11, 4, 14, [C.white], { rnd, len: 9, wid: 6 });
+}
+// painted fir with snow on its shoulders
+function snowFir(seed, s) { const T = makeConifer(seed, s), c = T.crown.img.getContext('2d'), r = RNG(seed + 1), cx = T.crown.w / 2, by = T.crown.h - 12; for (let i = 0; i < 11; i++) { const k = i / 10, y = by - (32 + k * 186) * s, q = (40 * (1 - k) + 4) * s; clump(c, cx - q * 0.15, y - 2, q * 0.85, 4 * s, 20 * s, [C.white, [222, 230, 248], [250, 246, 240]], { rnd: r, len: 11, wid: 4.4, ang: 0.1, angJ: 0.8, alpha: 0.85, jit: 5 }); } return T; }
+function drawSnowman(c, x, y, k, t) {
+  c.save(); c.translate(x, y); groundShadow(c, 4, 0, 28, 9, 0.35); const ball = (b, r) => { el(c, 0, b, r, r * 0.94, 0, '#f8f7fb', 0.9); el(c, r * 0.32, b + r * 0.2, r * 0.6, r * 0.62, 0, 'rgba(170,180,226,0.32)'); };
+  ps(c, `M-13 -40 Q-24 -46 -33 -42 M-28 -43 L-33 -49`, '#7a543c', 2.6); const a = -0.3 - k * 1.1 + Math.sin(t * 8) * 0.2 * k; c.save(); c.translate(13, -40); c.rotate(a); ps(c, 'M0 0 L22 2 M17 1 L22 -4', '#7a543c', 2.6); c.restore();
+  ball(-15, 20); ball(-42, 15); const by = -64 - Math.abs(Math.sin(t * 5)) * 2 * k; ball(by, 11.5); for (const b of [-48, -41, -34]) el(c, 1, b, 1.7, 1.7, 0, '#3a3440');
+  pa(c, 'M-12 -56 Q0 -50 12 -56 L12 -51 Q0 -45 -12 -51Z', '#d6504a', 0.8); pa(c, 'M7 -52 L15 -36 L9 -34 L4 -50Z', '#c4423e', 0.8);
+  for (const q of [-4, 4]) el(c, q, by - 2, 1.5, 1.8, 0, '#2c2833'); poly3(c, [[0, by], [0, by + 3.4], [12, by + 3]], '#e98a3a'); ink(c, 0.6); c.strokeStyle = '#2c2833'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, by + 2.4, 5.4, 0.4, 2.7); c.stroke();
+  c.save(); c.translate(k * 13, by - 9 - k * 20); c.rotate(k * 0.5); el(c, 0, 0, 13, 3.6, 0, '#3f4668', 0.8); pa(c, 'M-8 0 L-7 -14 Q0 -17 7 -14 L8 0 Q0 3 -8 0Z', '#4a527a', 0.8); pa(c, 'M-8 -1 L-7.7 -5 Q0 -2 7.7 -5 L8 -1 Q0 3 -8 -1Z', '#d6504a'); c.restore(); c.restore();
+}
+const TOYS = [
+  c => { for (const q of [-7, 7]) el(c, q, -19, 4, 4, 0, '#a8744a', 0.8); el(c, 0, 0, 9, 10, 0, '#b8845a', 0.8); el(c, 0, -13, 9, 8, 0, '#c08c60', 0.8); el(c, 0, -10, 4, 3, 0, '#ecd2ac'); for (const q of [-3.4, 3.4]) el(c, q, -15, 1.2, 1.4, 0, '#2c2420'); el(c, 0, -11.4, 1.4, 1, 0, '#2c2420'); },
+  c => { softBlob(c, 0, -8, 30, [255, 236, 150], 0.8); starPt(c, 0, -8, 17, '#ffe07a'); },
+  c => { el(c, 0, -6, 12, 12, 0, '#f4f0e4', 0.9); c.save(); c.beginPath(); c.arc(0, -6, 11.6, 0, 7); c.clip(); ['#d6504a', '#f3cf6a', '#4a94b8'].forEach((k, i) => { c.fillStyle = k; c.beginPath(); c.moveTo(0, -6); c.arc(0, -6, 14, i * 2.09, i * 2.09 + 1.05); c.fill(); }); c.restore(); },
+  c => { pa(c, 'M-15 -6 Q-8 -2 -2 -6 Q-6 -18 4 -19 Q13 -18 11 -9 Q16 4 0 5 Q-13 5 -15 -6Z', '#f5d050', 0.9); pa(c, 'M11 -14 L19 -11 L11 -9Z', '#e98a3a', 0.7); el(c, 6, -13, 1.4, 1.6, 0, '#2c2420'); },
+];
+function drawPresent(c, x, y, k, t, box, rib, toy) {
+  c.save(); c.translate(x, y); groundShadow(c, 3, 0, 26, 9, 0.35); const o = smooth(k);
+  liveBox(c, -0.34, -0.34, 0, 0.68, 0.68, 22, box); const q = (a, b, z) => [(a - b) * HW, (a + b) * HH - z]; poly3(c, [q(-0.07, 0.34, 0), q(0.07, 0.34, 0), q(0.07, 0.34, 22), q(-0.07, 0.34, 22)], rgba(rib)); poly3(c, [q(0.34, 0.07, 0), q(0.34, -0.07, 0), q(0.34, -0.07, 22), q(0.34, 0.07, 22)], rgba(mix(rib, C.violet, 0.25)));
+  if (o > 0.04) { softBlob(c, 0, -26, 50 * o, [255, 236, 170], 0.7 * o); c.save(); c.translate(0, -22 - o * 26 + Math.sin(t * 5) * 3 * o); c.scale(o, o); toy(c); c.restore(); }
+  c.save(); c.translate(-o * 24, -o * 32); c.rotate(-o * 0.7); liveBox(c, -0.38, -0.38, 21, 0.76, 0.76, 6, mix(box, C.white, 0.12)); for (const f of [-1, 1]) { c.save(); c.scale(f, 1); pa(c, 'M0 -28 Q12 -42 15 -31 Q13 -25 0 -27Z', rgba(rib), 0.8); c.restore(); } el(c, 0, -28, 3, 2.6, 0, rgba(rib), 0.6); c.restore(); c.restore();
+}
+function drawSleigh(c, X, Y, s, f, t) {
+  c.save(); c.translate(X, Y); c.scale(s * f, s); c.strokeStyle = 'rgba(214,168,90,0.8)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(20, -14); c.quadraticCurveTo(110, -2, 208, -34); c.stroke();
+  for (let i = 0; i < 4; i++) { const b = Math.sin(t * 5 + i) * 3; c.save(); c.translate(66 + i * 46, 6 - i * 7 + b); drawDeer(c, 0, 0, 1.15, { t: t + i, walk: 1, run: 1, antlers: true, flip: false }); el(c, 7, -20, 2, 2, 0, '#f3cf6a', 0.5); c.restore(); }
+  ps(c, 'M-40 12 Q0 16 26 10 Q38 6 34 -4', '#d6a85a', 3); ps(c, 'M-26 6 L-26 12 M10 5 L10 12', '#d6a85a', 2.4); pa(c, 'M-40 -26 Q-44 0 -30 6 L14 6 Q30 2 28 -14 Q22 -8 10 -8 L-14 -8 Q-24 -10 -26 -26Z', '#c4423e', 1); ps(c, 'M-36 -20 Q-38 -2 -28 2 L12 2 Q24 -1 25 -8', '#f3cf6a', 1.6);
+  el(c, -25, -24, 14, 17, -0.2, '#8a6a4a', 0.9); ps(c, 'M-33 -36 L-18 -38', '#d6a85a', 2); el(c, 0, -17, 12, 13, 0, '#d6504a', 0.9); el(c, 0, -8, 12, 3, 0, '#fbf8f2'); el(c, 3, -33, 8, 8, 0, '#f3cdac', 0.8); pa(c, 'M-6 -32 Q-6 -16 5 -15 Q15 -18 12 -31 Q8 -27 2 -29 Q-3 -28 -6 -32Z', '#fbf8f2', 0.7); el(c, 6, -34.6, 1.1, 1.3, 0, '#2c2420'); el(c, 10.6, -32, 1.7, 1.5, 0, '#e08a7a'); pa(c, 'M-6 -37 Q0 -53 -16 -50 Q-2 -62 11 -38Z', '#d6504a', 0.8); el(c, 3, -38, 10, 3, 0.03, '#fbf8f2', 0.5); el(c, -16, -49, 3.4, 3.4, 0, '#fbf8f2', 0.5);
+  const a = -0.5 + Math.sin(t * 6) * 0.35; c.save(); c.translate(8, -22); c.rotate(a); ps(c, 'M0 0 L15 -2', '#d6504a', 6); el(c, 17, -2, 3, 3, 0, '#fbf8f2', 0.6); c.restore(); c.restore();
+}
+function buildXmas() {
+  const TX = 17.6, TY = 9.4, fir = snowFir(501, 1.35), lights = [], r0 = RNG(77);
+  for (let i = 0; i < 58; i++) { const k = (i + 0.5) / 58, a = i * 2.4; lights.push([Math.sin(a) * (54 * (1 - k) + 4), -(42 + k * 236), k, [[255, 206, 110], [255, 116, 116], [124, 210, 245], [150, 230, 150], [240, 170, 240]][i % 5], r0() * 6]); }
+  const W = startDream('xmas', 118, { rx: 14.6, portal: [8.4, 7.6], start: [9.8, 9.4], path: [[8.6, 8], [9.8, 11.4], [12.2, 13.8], [15.4, 13.8], [17.8, 12]], wonder: [TX, TY], at: [18, 11.3], ask: 'Light the Christmas tree', step: 'sand', bg: '#232a58', wz: 66, wr: 1,
+    drawWonder(c, x, y, k, t) {
+      groundShadow(c, x + 6, y, 62, 18, 0.4); if (k > 0) softBlob(c, x, y - 130, 230 * k, [255, 220, 150], 0.5 * k); putSprite(c, fir.trunk, x, y); putSprite(c, fir.crown, x, y);
+      for (const [a, b, h, col, ph] of lights) { const g = clamp(k * 1.25 - h, 0, 0.16) / 0.16, tw = 0.75 + Math.sin(t * 3 + ph) * 0.25; if (g > 0) softBlob(c, x + a, y + b, 15, col, 0.75 * g * tw); el(c, x + a, y + b, 3.3, 3.8, 0, rgba(g > 0 ? mix(col, C.white, 0.45 * g) : mix(col, [70, 80, 110], 0.45)), 0.4); }
+      const g = clamp((k - 0.82) / 0.18, 0, 1), Y = y - 294; if (g > 0) softBlob(c, x, Y, 66 * g, [255, 236, 160], 0.9); starPt(c, x, Y, 15 + g * 5 + Math.sin(t * 3) * g * 2, g > 0 ? '#fff0a8' : '#c9b27a'); ink(c, 0.7);
+    } });
+  const spots = [[TX, TY, 2.4], [18, 11.3, 1.6], [8.4, 7.6, 2.6], [12.6, 8, 2.4], [7, 13.6, 2.8], [16.4, 16.8, 2.9], [12, 17.4, 1.4]], ok = clearOf(spots);
+  bigThing(W, 11.6, 6.4, 14.4, 8.6, 130, 40, (c, P) => paintSnowHouse(c, P, 11.6, 6.4, 14.4, 8.6, [204, 142, 100], [150, 62, 58], 31)); bigThing(W, 5.6, 12.4, 8, 14.4, 130, 40, (c, P) => paintSnowHouse(c, P, 5.6, 12.4, 8, 14.4, [232, 204, 160], [66, 118, 96], 32));
+  // candy canes with bells ring out a tune, one note each, however you walk past
+  const cane = sprite(44, 78, 14, 70, (c) => { groundShadow(c, 16, 70, 13, 5, 0.35); c.lineCap = 'round'; const cp = () => { c.beginPath(); c.moveTo(14, 69); c.lineTo(14, 22); c.quadraticCurveTo(14, 8, 25, 8); c.quadraticCurveTo(35, 9, 34, 21); }; cp(); c.strokeStyle = INK; c.lineWidth = 9.4; c.stroke(); cp(); c.strokeStyle = '#fbf6ee'; c.lineWidth = 7.6; c.stroke(); cp(); c.lineCap = 'butt'; c.setLineDash([6, 7]); c.strokeStyle = '#d6504a'; c.stroke(); c.setLineDash([]); clump(c, 14, 70, 11, 4, 16, [C.white], { rnd: RNG(3), len: 8, wid: 5 }); });
+  let bell = 0; const pl = W.path, N = JINGLE.length; for (let i = 0; i < N; i++) { const j = Math.round(6 + i / (N - 1) * (pl.length - 13)), a = pl[j], b = pl[j + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sd = i % 2 ? 1.15 : -1.15, x = a[0] - (b[1] - a[1]) / L * sd, y = a[1] + (b[0] - a[0]) / L * sd;
+    W.add(new Toy(x, y, 1.42, { enter() { this.ring = 1; Audio_.note(JINGLE[bell++ % N] + 0, 0.09); }, step(dt) { this.ring = Math.max(0, (this.ring || 0) - dt * 0.9); }, pic(c, X, Y, k) { const g = this.ring || 0; putSprite(c, cane, X, Y); if (g > 0) softBlob(c, X + 20, Y - 42, 34, [255, 226, 140], g); c.save(); c.translate(X + 20, Y - 49); c.rotate(Math.sin(g * 22) * 0.7 * g); pa(c, 'M-7 11 Q-5 8 -5 3 Q-4 -3 0 -3 Q4 -3 5 3 Q5 8 7 11Z', '#f0c454', 0.8); el(c, 0, 12, 2, 2, 0, '#a87a34'); c.restore(); } })); W.colliders.push({ x, y, r: 0.16 }); spots.push([x, y, 0.8]); }
+  // presents that open for anyone who comes near
+  [[14.2, 10.6, [196, 74, 74], [250, 226, 150], 0], [17.4, 14, [86, 146, 116], [250, 240, 226], 1], [20.4, 11.6, [92, 120, 186], [250, 206, 110], 2], [10.2, 16, [164, 110, 178], [250, 226, 190], 3]].forEach(([x, y, b, q, n]) => { W.add(new Toy(x, y, 1.5, { rate: 5, enter() { Audio_.chime(); FX.celebrate(x, y, 20, false); }, pic(c, X, Y, k, t) { drawPresent(c, X, Y, k, t, b, q, TOYS[n]); } })); W.colliders.push({ x, y, r: 0.5 }); spots.push([x, y, 1.1]); });
+  W.add(new Toy(12, 17.4, 2, { enter() { Audio_.note(4); Audio_.note(6, 0.05, 0.15); }, pic: drawSnowman })); W.colliders.push({ x: 12, y: 17.4, r: 0.6 });
+  // on the frozen pond, standing still turns into a slow twirl
+  const ICE = [16.4, 16.8, 2.1], onIce = (x, y) => Math.hypot(x - ICE[0], y - ICE[1]); W.actors.push({ tick(dt, P) { if (onIce(P.x, P.y) < ICE[2] && P.moving < 0.15 && !G.panelOpen) { P.face += dt * 4.2; if (Math.random() < dt * 3) FX.ripple(P.x, P.y, 0.5, 1); } } });
+  const T = [snowFir(511, 0.72), snowFir(512, 0.9)]; edgeRing(12.6, 10.6, 0.36, (x, y, v, i) => { if (ok(x, y) && v < 7.5 && !W.rects.some(q => x > q[0] - 1 && x < q[2] + 1 && y > q[1] - 1 && y < q[3] + 1)) W.addTree(T[i % 2], x, y); });
+  const drift = [1, 2].map(i => puff(520 + i, 0.42, [C.white, [226, 232, 250], [250, 244, 240]])); W.scatter(16, 0.3, (x, y, i) => W.addSprite(drift[i % 2], x, y, 0, { noSway: true }), ok, 3, 23);
+  const rein = (c, x, y, o) => { drawDeer(c, x, y, 1.5, { t: o.t, flip: o.flip, walk: o.mv, antlers: true }); }; W.add(new Wander(14.6, 15, 1, 0.45, rein)); W.add(new Wander(9.4, 18, 1.2, 0.45, rein));
+  footprints(W, 'rgba(150,164,212,0.55)');
+  const fl = Array.from({ length: LITE ? 46 : 80 }, (_, i) => [Math.random(), Math.random(), 1.1 + Math.random() * 1.7, i]);
+  let bells = 0; W.top.push((c, v) => {
+    // the sleigh crosses the sky now and then, scattering sparkles
+    const k = (G.t % 26) / 13; if (k < 1) { const f = Math.floor(G.t / 26) % 2 ? -1 : 1, X = f * (-900 + k * 1800), Y = 60 - Math.sin(k * 3.14) * 130; for (let i = 0; i < 12; i++) { const q = i / 12; starPt(c, X - f * (50 + q * 170), Y + 6 + Math.sin(i * 3 + G.t * 3) * 12 + q * 16, 5 * (1 - q), 'rgba(255,240,180,' + (1 - q) + ')'); } drawSleigh(c, X, Y, 1.1, f, G.t); if (Math.abs(X - (v.x0 + v.x1) / 2) < 520 && G.t > bells) { bells = G.t + 0.5; Audio_.note(7 + (Math.random() * 3 | 0), 0.02); } }
+    const w = v.x1 - v.x0, h = v.y1 - v.y0; c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); for (const [a, b, r, i] of fl) { const X = v.x0 + (((a * w + Math.sin(G.t * 0.6 + i) * 18 - v.x0) % w) + w) % w, Y = v.y0 + (((b * h + G.t * (16 + r * 9) - v.y0) % h) + h) % h; c.moveTo(X + r, Y); c.arc(X, Y, r, 0, 7); } c.fill();
+  });
+  return W.finish(skyMix([26, 32, 78], [66, 62, 126], [140, 112, 164]), (x, y) => { const n = Noise.fbm(x * 0.3, y * 0.3, 3), p = W.paths[0](x, y), d = onIce(x, y); if (d < ICE[2]) return { t: 'water', s: 'water', nf: true, c: mix([168, 208, 234], [214, 236, 246], clamp(0.5 + n * 2, 0, 1)) }; let c = mix([238, 240, 250], [206, 214, 242], clamp(0.5 - n * 1.8, 0, 1)); if (d < ICE[2] + 0.35) c = mix(c, C.white, 0.7); if (p < 0.8) c = mix(c, [220, 194, 170], 0.6); const g = Math.min(Math.hypot(x - 13, y - 9.4), Math.hypot(x - 6.8, y - 15.2)); c = mix(c, [255, 222, 160], 0.45 * Math.max(0, 1 - g / 2.6)); return { t: 'stone', c, nf: true }; }, [[196, 204, 236], [92, 96, 156]], (c, r, g, free) => { for (let i = 0; i < 420; i++) { const X = r() * g.w, Y = r() * g.h; if (free(X, Y)) { const q = 0.6 + r() * 1.4; if (r() < 0.1) softBlob(c, X, Y, 12, [255, 236, 200], 0.5); el(c, X, Y, q, q, 0, r() < 0.3 ? '#ffe6b4' : '#f4f2ff'); } } const X = g.w / 2 - 330, Y = 230; softBlob(c, X, Y, 130, [255, 244, 210], 0.5); el(c, X, Y, 46, 46, 0, '#fdf3d4'); clump(c, X + 6, Y + 6, 30, 28, 14, [[236, 222, 196]], { rnd: r, len: 18, wid: 11, alpha: 0.4 }); });
+}
+BUILDERS.xmas = buildXmas;
 
 // ---- audio.js ----
 // ============================================================
@@ -7311,7 +7452,7 @@ function update(dt) {
     $('fade').style.opacity = G.fade;
   }
   if (!P) return;
-  const frozen = G.panelOpen || G.fadeDir > 0;
+  const frozen = G.panelOpen || G.fadeDir > 0 || (G.scene === 'outdoor' && !!G.worlds.outdoor.ride);
   // tiptoe automatically when close to an animal, so it stays calm
   let calmNear = false;
   if (G.scene === 'outdoor') for (const c of G.creatures) if (!c.hidden && Math.hypot(c.x - P.x, c.y - P.y) < 4.5) calmNear = true;
@@ -7558,7 +7699,7 @@ function render() {
     const q = o._iso || (o._iso = iso(o.x, o.y));
     if (q.x > view.x0 - 160 && q.x < view.x1 + 160 && q.y > view.y0 - 30 && q.y < view.y1 + 300) list.push(o);
   }
-  list.push({ x: P.x, y: P.y, draw: (cc) => P.draw(cc), isPlayer: true });
+  list.push({ x: P.x, y: P.y, draw: (cc) => { if (!W.hideKid) P.draw(cc); }, isPlayer: true });
   if (G.scene === 'outdoor') {
     for (const cr of G.creatures) if (!(cr instanceof Goldfish) && !cr.surface && !(cr instanceof Turtle && cr.hidden)) list.push({ x: cr.x, y: cr.y + (cr.over || 0) + (cr instanceof Dragonfly || (cr instanceof Kingfisher && cr.state !== 'perch') ? 3 : 0.05), draw: (cc) => cr.draw(cc) });
     for (const b of G.ambient) list.push({ x: b.x, y: b.y + 1, draw: (cc) => b.draw(cc) });
@@ -7875,7 +8016,7 @@ function walkableNear(it) { const p = findPath(10.5, 12.6, it.x, it.y); if (!p |
 <script>
 // Home Screen app: offline copy, keep the journal safe, and pick up new versions
 (function () {
-  var BUILD = '202612220235';
+  var BUILD = '202612220247';
   if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
