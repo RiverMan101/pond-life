@@ -1813,7 +1813,7 @@ function drawKid(ctx, x, y, st, scale) {
   // ---------- arms (behind body when facing away) ----------
   const armSwing = -s * 3.5 * mv;
   const reach = st.interact > 0 ? Math.sin(clamp(st.interact, 0, 1) * Math.PI) : 0;
-  const armCol = st.who === 'john' ? K.top : K.top;
+  const armCol = st.coat ? '#fbf8ef' : K.top;
   const drawArm = (side, swing) => {
     const sx = side * (5.4 - turn * 2.2), sy = -26 + by;
     const ex = sx + side * 0.6 + swing * turn + (side > 0 ? reach * 4 : 0), ey = sy + 10 - reach * 5 - Math.abs(swing) * 0.2 * (1 - turn);
@@ -1883,6 +1883,12 @@ function drawKid(ctx, x, y, st, scale) {
       ctx.fillStyle = '#c4473a';
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-2.3 + turn * 2, -26.5 + i * 2.4 + by, 0.55, 0, 7); ctx.fill(); }
     }
+  }
+  // a small lab coat, a present from Dr. Science
+  if (st.coat) {
+    const ln = -9 + by, side = (k, f) => shape(ctx, f, p => { p.moveTo(k * 1.6 + turn * 1.6, -28.4 + by); p.quadraticCurveTo(k * tw * 0.8, -30 + by, k * (tw + 0.6), -27.6 + by); p.quadraticCurveTo(k * (tw + 1.6), -18 + by, k * (tw + 2.8) - s * mv, ln); p.lineTo(k * 2.6 + turn * 1.2 - s * mv, ln + 0.8); p.closePath(); });
+    if (back) { shape(ctx, '#fbf8ef', p => { p.moveTo(-tw - 0.6, -27.8 + by); p.quadraticCurveTo(0, -31 + by, tw + 0.6, -27.8 + by); p.quadraticCurveTo(tw + 1.6, -18 + by, tw + 3, ln); p.quadraticCurveTo(0, ln + 2, -tw - 3, ln); p.quadraticCurveTo(-tw - 1.6, -18 + by, -tw - 0.6, -27.8 + by); }); ctx.strokeStyle = 'rgba(110,110,150,0.5)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, -17 + by); ctx.lineTo(0, ln + 1); ctx.stroke(); if (st.who === 'abigail') longHair(); }
+    else { side(-1, '#fbf8ef'); side(1, '#f1eef2'); starPt(ctx, tw * 0.72, -23.6 + by, 2.1, '#e8b440'); }
   }
   // near arm(s) in front
   if (!back) { if (turn <= 0.5) { drawArm(-1, armSwing); drawArm(1, -armSwing); } else drawArm(1, armSwing); }
@@ -2026,6 +2032,7 @@ class Player {
     this.look = lerp(this.look, this.lookTarget || 0, clamp(dt * 3, 0, 1));
   }
   draw(ctx) {
+    this.coat = !!save.labcoat && !!curLv().dream;
     const p = iso(this.x, this.y, this.z);
     drawKid(ctx, p.x, p.y, this, 1);
   }
@@ -5638,6 +5645,7 @@ function buildInterior() {
     { id: 'journal', x: 2.6, y: 4.0, r: 0.8 },
     { id: 'door', x: 0.95, y: 5.5, r: 0.9, door: true, m: [0.05, 5.5, 88] },
   ];
+  addGoldShelf(W);
   W.windowLight = true;
   return W;
 }
@@ -5999,7 +6007,7 @@ const BUILDERS = { pond: () => buildOutdoor(), beach: () => buildBeach(), columb
 const DREAM_ORDER = ['clouds', 'moonwalk', 'glow', 'sea', 'tiny', 'dino', 'xmas', 'rainbow', 'blocks', 'princess'];
 const DREAMS = {
   lab: { name: 'Dr. Science', where: 'A dream', place: 'Dr. Science\'s Laboratory', title: 'Dr. Science\'s Laboratory' },
-  clouds: { name: 'The Cloud Meadow', place: 'The Cloud Meadow', glow: [255, 206, 190], hello: 'Dr. Science says: Clouds are soft tonight! Bounce along the path and find the little rain cloud.',
+  clouds: { name: 'The Cloud Meadow', place: 'The Cloud Meadow', glow: [170, 214, 255], hello: 'Dr. Science says: Clouds are soft tonight! Bounce along the path and find the little rain cloud.',
     wonder: 'A Rainbow Being Born', text: 'Sunlight looks white, but every color is hiding inside it. When light shines through a raindrop, the drop bends it, and all the colors come out side by side: red, orange, yellow, green, blue and violet.', fun: 'To find a real rainbow, stand with the sun behind you and look toward the rain.' },
   moonwalk: { name: 'The Moon Garden', place: 'The Moon Garden', night: true, glow: [196, 206, 255], hello: 'Dr. Science says: You weigh much less on the Moon. Take a few steps and see how high you float!',
     wonder: 'A Footprint on the Moon', text: 'There is no wind and no rain on the Moon to sweep the ground. That means a footprint in the moon dust can stay there for millions of years. The footprints of the first astronauts are still there right now.', fun: 'On the Moon you could jump about six times as high as you can at home.' },
@@ -6071,7 +6079,10 @@ class DrSci {
 
 // ---------- the view through each portal (also used on the shelf labels) ----------
 const PORTAL_ART = {
-  clouds(x, w, h, r) { skyFill(x, w, h, '#9cc6e8', '#ffdcc8'); clump(x, w / 2, h * 0.86, w * 0.6, h * 0.2, 90, [C.white, [255, 226, 220], [226, 214, 240]], { rnd: r, len: 12, wid: 9 }); ['#d6707a', '#e9a15a', '#f3e2a0', '#8fbf88', '#7fa8d8', '#9b8ec4'].forEach((k, i) => { x.strokeStyle = k; x.lineWidth = h * 0.028; x.beginPath(); x.arc(w / 2, h * 0.78, h * (0.4 - i * 0.028), Math.PI, 0); x.stroke(); }); clump(x, w * 0.2, h * 0.76, w * 0.16, h * 0.08, 24, [C.white], { rnd: r, len: 9, wid: 8 }); clump(x, w * 0.82, h * 0.76, w * 0.16, h * 0.08, 24, [C.white], { rnd: r, len: 9, wid: 8 }); },
+  // a big smiling cloud high in a blue sky (the rainbow is kept as a surprise, and for Rainbow Hills)
+  clouds(x, w, h, r) { skyFill(x, w, h, '#4f8fd6', '#a9d6f4'); for (const [a, b, q] of [[0.2, 0.2, 0.15], [0.82, 0.3, 0.13], [0.16, 0.8, 0.2], [0.84, 0.84, 0.22]]) clump(x, w * a, h * b, w * q, h * q * 0.36, 22, [C.white, [226, 238, 252]], { rnd: r, len: 12, wid: 8, alpha: 0.8 });
+    for (const [a, b, q] of [[0.3, 0.56, 0.17], [0.5, 0.45, 0.22], [0.71, 0.55, 0.17], [0.5, 0.6, 0.3]]) { el(x, w * a, h * b + 3, w * q, w * q * 0.86, 0, 'rgba(120,150,210,0.45)'); el(x, w * a, h * b, w * q, w * q * 0.86, 0, '#fdfcff'); } clump(x, w * 0.5, h * 0.52, w * 0.3, h * 0.1, 26, [C.white, [240, 244, 255]], { rnd: r, len: 15, wid: 10, alpha: 0.6 });
+    for (const k of [-1, 1]) { el(x, w * (0.5 + k * 0.11), h * 0.51, 3, 4.2, 0, '#3f4a78'); el(x, w * (0.5 + k * 0.11) + 1, h * 0.5, 1.1, 1.3, 0, '#fff'); el(x, w * (0.5 + k * 0.2), h * 0.56, 5, 3, 0, 'rgba(244,150,170,0.65)'); } x.strokeStyle = '#3f4a78'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.arc(w * 0.5, h * 0.535, 6, 0.3, 2.84); x.stroke(); },
   moonwalk(x, w, h, r) { skyFill(x, w, h, '#1d2350', '#5a4f8e'); starDots(x, w, h * 0.7, 40, r); paintEarth(x, w * 0.56, h * 0.36, w * 0.24); clump(x, w / 2, h * 0.92, w * 0.62, h * 0.2, 90, [[204, 202, 220], [180, 178, 204], [226, 222, 230]], { rnd: r, len: 12, wid: 6, ang: 0, angJ: 0.4 }); for (const [a, b, q] of [[0.3, 0.86, 0.1], [0.68, 0.92, 0.14]]) el(x, w * a, h * b, w * q, w * q * 0.4, 0, 'rgba(120,116,156,0.6)'); },
   glow(x, w, h, r) { skyFill(x, w, h, '#17363f', '#2f6a5e'); for (const [a, s, k] of [[0.3, 1, '#e58ab8'], [0.68, 1.3, '#6fe0c0'], [0.5, 0.7, '#f3d27a']]) { softBlob(x, w * a, h * 0.62, w * 0.36 * s, hex(k), 0.5); x.fillStyle = '#e9e2cf'; x.fillRect(w * a - 3 * s, h * 0.62, 6 * s, h * 0.24); x.fillStyle = k; x.beginPath(); x.moveTo(w * a - w * 0.17 * s, h * 0.65); x.quadraticCurveTo(w * a, h * (0.65 - 0.28 * s), w * a + w * 0.17 * s, h * 0.65); x.fill(); } clump(x, w / 2, h * 0.94, w * 0.6, h * 0.12, 60, [C.darkLeaf, C.emerald], { rnd: r, len: 9, wid: 3, ang: -1.4 }); },
   sea(x, w, h, r) { skyFill(x, w, h, '#7fd0d8', '#1f5f7a'); clump(x, w / 2, h * 0.94, w * 0.6, h * 0.12, 50, [[232, 214, 176], C.sage], { rnd: r, len: 10, wid: 4, ang: 0 }); for (const [a, b, k, f] of [[0.35, 0.4, '#f0a04a', 1], [0.66, 0.56, '#f3d060', -1], [0.4, 0.68, '#e58a9a', 1]]) miniFish(x, w * a, h * b, w * 0.016, k, f); clump(x, w * 0.2, h * 0.82, w * 0.1, h * 0.12, 30, [C.coral, C.rose], { rnd: r, len: 7, wid: 4 }); clump(x, w * 0.84, h * 0.8, w * 0.08, h * 0.16, 30, [C.emerald, C.moss], { rnd: r, len: 12, wid: 3, ang: -1.5 }); },
@@ -6090,6 +6101,8 @@ function portalSprite(id) {
     const im = makeCanvas(100, 140), ix = im.getContext('2d'), rr = RNG(id.length * 77 + 5); if (id === 'lab') { skyFill(ix, 100, 140, '#6e5d9a', '#f3c88a'); clump(ix, 50, 120, 60, 26, 50, [C.wood, C.woodL], { rnd: rr, len: 14, wid: 5, ang: 0, angJ: 0.2 }); ix.fillStyle = 'rgba(200,240,240,0.9)'; ix.beginPath(); ix.moveTo(44, 56); ix.lineTo(56, 56); ix.lineTo(56, 74); ix.lineTo(72, 104); ix.lineTo(28, 104); ix.lineTo(44, 74); ix.fill(); ix.fillStyle = '#5fc0b4'; ix.beginPath(); ix.moveTo(37, 88); ix.lineTo(63, 88); ix.lineTo(72, 104); ix.lineTo(28, 104); ix.fill(); } else PORTAL_ART[id](ix, 100, 140, rr);
     c.save(); c.beginPath(); c.ellipse(70, 92, 41, 60, 0, 0, 7); c.clip(); c.drawImage(im, 21, 26, 98, 134); const g = c.createRadialGradient(70, 92, 26, 70, 92, 60); g.addColorStop(0, 'rgba(255,255,245,0)'); g.addColorStop(1, 'rgba(255,250,230,0.75)'); c.fillStyle = g; c.fillRect(0, 0, 140, 184); c.restore();
     const col = (DREAMS[id].glow || [255, 214, 150]); for (let k = 0; k < 150; k++) { const a = k / 150 * 6.283, q = 1 + rr.gauss() * 0.05; dab(c, 70 + Math.cos(a) * 45 * q, 92 + Math.sin(a) * 65 * q, rr.range(12, 22), rr.range(4, 7), Math.atan2(Math.cos(a) * 65, -Math.sin(a) * 45), jitter(k % 3 ? mix(col, C.white, 0.35) : C.warmLight, 14, rr), 0.85); }
+    // the cloud door is framed in cloud
+    if (id === 'clouds') for (let k = 0; k < 17; k++) { const a = k / 17 * 6.283 + 0.2, q = rr.range(10, 14.5), X = 70 + Math.cos(a) * 47, Y = 92 + Math.sin(a) * 67; el(c, X + 1, Y + 3, q, q * 0.84, 0, 'rgba(130,160,214,0.55)'); el(c, X, Y, q, q * 0.84, 0, '#fdfdff'); el(c, X - 3, Y - 3, q * 0.5, q * 0.36, 0, 'rgba(255,250,236,0.9)'); }
   }); return PORTALS[id] = S;
 }
 class Portal {
@@ -6114,7 +6127,7 @@ function enterDream(id, from) {
   W.dr.x = W.drAt ? W.drAt[0] : s[0] - 1.2; W.dr.y = W.drAt ? W.drAt[1] : s[1] + 0.4; W.dr.trail = []; W.dr.wave = 3; W.guideGoal = goalFor(W, id);
   enterScene('outdoor', s, Math.PI / 2); G.cam.zoom = G.cam.tz = W.zoom || 1.35; updateHud(); hideHint(); const n = wonderCount();
   const msg = id !== 'lab' ? DREAMS[id].hello : from ? (n >= DREAM_ORDER.length ? 'Dr. Science says: You found every wonder! Visit any world again, or climb into the cloud bed to wake up.' : 'Dr. Science says: Welcome back! Which one shall we try next? The cloud bed takes you home.') : 'Dr. Science says: ' + KIDS[save.who].name + ', you came! My portals are glowing tonight. Walk into any one you like.';
-  setTimeout(() => { if (G.level === id && !G.panelOpen) hint(msg, false, 8000); }, 1500);
+  setTimeout(() => { if (G.level !== id || G.panelOpen) return; if (id === 'lab') labSurprise(); if (!G.panelOpen) hint(msg, false, 8000); }, 1500);
 }
 function goalFor(W, id) { if (id === 'lab') { const q = W.portals.find(p => !wonders()[p.to]) || W.portals[0]; return [q.x + q.face[0] * 0.6, q.y + q.face[1] * 0.6]; } return W.done ? [W.home.x + 0.8, W.home.y + 0.8] : W.wonder.at || [W.wonder.x, W.wonder.y + 0.9]; }
 function wakeUp() { sleep(save.level || 'pond', 'Day ' + (save.day + 1) + '. Good morning, ' + KIDS[save.who].name + '. What a dream!'); }
@@ -6124,7 +6137,7 @@ function touchWonder(W) {
   setTimeout(() => { W.opening = false; if (G.worlds.outdoor !== W || G.scene !== 'outdoor' || G.fadeDir) return;
     W.guideGoal = goalFor(W, W.level); buildGuide(); const n = wonderCount();
     const all = n >= DREAM_ORDER.length;
-    if (first && (n === 6 || all)) G.afterPanel = () => { Audio_.fanfare(); G.petalRain = 6; showPanel(all ? { title: 'Star Scientist!', ribbon: 'Every Wonder Found', text: 'Dr. Science is so happy that his hair stands straight up. "You have been through every door, ' + KIDS[save.who].name + '! You looked, you listened and you wondered. I could not ask for a better partner."', note: 'The portals stay open. Come back any night you like.' } : { title: 'Junior Scientist!', ribbon: 'Six Wonders Found', text: 'Dr. Science shakes your hand and pins a golden star on your shirt. "You looked closely, you asked good questions, and you were gentle with everything you met. That makes you a real scientist, ' + KIDS[save.who].name + '."', note: 'There are more doors to try, any night you like.' }); };
+    if (first && (n === 6 || all)) G.afterPanel = () => { Audio_.fanfare(); G.petalRain = 6; showPanel(all ? { title: 'Star Scientist!', ribbon: 'Every Wonder Found', text: 'Dr. Science is so happy that his hair stands straight up. "You have been through every door, ' + KIDS[save.who].name + '! You looked, you listened and you wondered. I could not ask for a better partner."', note: 'Hurry back to the laboratory. Dr. Science is hiding something behind his back!' } : { title: 'Junior Scientist!', ribbon: 'Six Wonders Found', text: 'Dr. Science shakes your hand and pins a golden star on your shirt. "You looked closely, you asked good questions, and you were gentle with everything you met. That makes you a real scientist, ' + KIDS[save.who].name + '."', note: 'There are more doors to try, any night you like.' }); };
     showPanel({ title: D.wonder, ribbon: first ? 'Wonder ' + n + ' of ' + DREAM_ORDER.length : 'An old friend', text: D.text, fun: D.fun, note: 'Follow the glowing footprints back to the portal when you are ready.' });
   }, 2300);
 }
@@ -6139,7 +6152,7 @@ function startDream(id, seed, o) {
   W.surface = () => o.step || 'grass'; W.glim = r => ({ hx: r.range(4, 22), hy: r.range(4, 22) }); W.titleCam = () => [13, 13]; W.lift = () => 34;
   W.add = a => { W.objects.push(a); W.actors.push(a); return a; };
   if (o.path) { W.path = catmull(o.path, 10); W.paths.push((x, y) => distToPolyline(x, y, W.path).d); }
-  W.dr = W.add(new DrSci(0, 0)); W.interact.push({ id: 'drsci', prompt: 'Talk to Dr. Science', get x() { return W.dr.x; }, get y() { return W.dr.y; }, get m0() { return 0; }, r: 0.5, fn: () => { W.dr.wave = 2; Audio_.note(5); hint(DR_LINES[(W.dr.n = (W.dr.n || 0) + 1) % DR_LINES.length], false, 6000); } });
+  W.dr = W.add(new DrSci(0, 0)); W.interact.push({ id: 'drsci', prompt: 'Talk to Dr. Science', get x() { return W.dr.x; }, get y() { return W.dr.y; }, get m0() { return 0; }, r: 0.5, fn: () => { W.dr.wave = 2; Audio_.note(5); if (id === 'lab' && PARTIES().lab && !Show.on) { hint('Dr. Science says: One more dance, partner!', false, 3000); Show.start('lab'); return; } hint(DR_LINES[(W.dr.n = (W.dr.n || 0) + 1) % DR_LINES.length], false, 6000); } });
   if (id !== 'lab') { W.start = o.start; W.home = W.add(new Portal(o.portal[0], o.portal[1], 'lab', [0, 0])); W.portals.push(W.home); W.interact.push({ id: 'portal', prompt: 'Back to the laboratory', x: W.home.x + 0.4, y: W.home.y + 0.4, r: 0.6, m: [W.home.x, W.home.y, 120], fn: () => W.home.go() }); W.wonder = { x: o.wonder[0], y: o.wonder[1], at: o.at };   // at: where to stand, for wonders too tall to stand behind
     W.interact.push({ id: 'wonder', prompt: o.ask, x: (o.at || o.wonder)[0], y: (o.at || o.wonder)[1], r: o.at ? 0.9 : 1.3, m: [o.wonder[0], o.wonder[1], o.wz || 70], fn: () => touchWonder(W) }); W.colliders.push({ x: o.wonder[0], y: o.wonder[1], r: o.wr || 0.8 });
     W.add({ x: o.wonder[0], y: o.wonder[1], draw(c) { const p = iso(this.x, this.y); o.drawWonder(c, p.x, p.y, smooth(clamp(W.wk, 0, 1)), G.t); } }); }
@@ -6613,6 +6626,117 @@ function addEscapee(W, id) {
 // anyone sent home is waiting by the door of their own world
 for (const [place, E] of Object.entries(ESCAPEES)) also(E.from, W => { if (!sent()[place]) return; const x = W.start[0] + 1.9, y = W.start[1] - 0.7; clearSpot(W, x, y, 1); const f = W.add(new Wander(x, y, 0.5, 0.35, E.draw)), step = f.tick.bind(f); W.friend = f; f.tick = (dt, P, W2) => { step(dt, P, W2); const n = Math.hypot(P.x - f.x, P.y - f.y) < 2.2; f.near = lerp(f.near || 0, n ? 1 : 0, Math.min(1, dt * 4)); if (n && !f.met && !G.fadeDir) { f.met = true; Audio_.chime(); FX.celebrate(f.x, f.y, 30, false); } }; });
 
+// ---- finale.js ----
+// ============================================================
+// Finishing surprises: a parade when a place is complete, a party
+// in the lab after all ten dreams, and a lantern festival at the
+// pond when every stamp in the game has been found.
+// ============================================================
+const PARTIES = () => save.parties || (save.parties = {});
+const placeDone = id => { const L = lvDef(id); return !!(L.built && L.species && L.species.length && levelCount(id) >= L.species.length); };
+const allDone = () => LEVELS.every(L => placeDone(L.id));
+
+// a small painted figure of any animal, cut once from its journal portrait
+const FIGS = {}, FLIERS = ['dragonfly', 'damselfly', 'monarch', 'redtail', 'mourningcloak', 'bumblebee', 'peregrine', 'gull'], BIG = ['moose', 'bison', 'grizzly', 'deer', 'dolphin', 'pelican', 'heron'], WEE = ['ladybug', 'bumblebee', 'molecrab', 'strider', 'mourningcloak', 'chipmunk'];
+function figure(id) {
+  if (FIGS[id]) return FIGS[id];
+  const k = (BIG.includes(id) ? 0.62 : WEE.includes(id) ? 0.3 : 0.42) * (id === 'heron' ? 1.5 : 1), t = makeCanvas(380, 290), x = t.getContext('2d'); x.save(); x.beginPath(); x.rect(0, 0, id === 'downy' ? 255 : 380, 290); x.clip(); x.translate(40, 60); SPECIES[id].portrait(x, 300, 190); x.restore();
+  const d = x.getImageData(0, 0, 380, 290).data; let x0 = 380, y0 = 290, x1 = 0, y1 = 0; for (let j = 0; j < 290; j += 2) for (let i = 0; i < 380; i += 2) if (d[(j * 380 + i) * 4 + 3] > 90) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  x0 -= 2; y0 -= 2; x1 += 4; y1 += 4; const w = x1 - x0, h = y1 - y0, s = makeCanvas(w * k, h * k), c = s.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(t, x0, y0, w, h, 0, 0, w * k, h * k);
+  return FIGS[id] = { img: s, w: s.width, h: s.height };
+}
+const GOLD = {};
+function goldFigure(id) { if (GOLD[id]) return GOLD[id]; const f = figure(id), s = makeCanvas(f.w, f.h), c = s.getContext('2d'); c.drawImage(f.img, 0, 0); c.globalCompositeOperation = 'color'; c.fillStyle = '#d99a1e'; c.fillRect(0, 0, f.w, f.h); c.globalCompositeOperation = 'source-over'; const g = c.createLinearGradient(0, 0, f.w * 0.5, f.h); g.addColorStop(0, 'rgba(255,232,130,0.6)'); g.addColorStop(0.55, 'rgba(240,176,40,0.42)'); g.addColorStop(1, 'rgba(150,84,20,0.5)'); c.fillStyle = g; c.fillRect(0, 0, f.w, f.h); c.globalCompositeOperation = 'destination-in'; c.drawImage(f.img, 0, 0); return GOLD[id] = { img: s, w: f.w, h: f.h }; }
+
+const DREAM_PALS = [ESCAPEES.pond, ESCAPEES.beach, ESCAPEES.columbus, ESCAPEES.bozeman, ESCAPEES.nyc].map(E => E.draw);
+const TUNES = { parade: [4, 4, 5, 7, 7, 5, 4, 2, 4, 5, 7, 9, 7, 5, 4, -1, 2, 4, 5, 5, 4, 2, 0, 2, 4, 5, 7, 5, 4, 2, 4, -1], lab: [0, 4, 2, 4, 5, 4, 2, -1, 2, 5, 4, 5, 7, 5, 4, -1], festival: [4, -1, 5, 7, -1, 5, 4, -1, 2, -1, 4, 5, -1, 4, 2, -1, 0, -1, 2, 4, -1, 5, 7, -1, 9, -1, 7, 5, -1, 4, 5, -1] };
+const Show = {
+  on: null, look: 4,
+  dark() { return this.on && this.on.kind === 'festival' ? clamp(Math.min(this.on.t / 2, (this.on.len - this.on.t) / 5), 0, 1) : 0; },
+  start(kind, ids) {
+    const P = G.player, S = this.on = { kind, t: 0, beat: 0, nb: 0.6, x: P.x, y: P.y, W: G.worlds.outdoor, cast: [], bursts: [], nf: 1.5, len: kind === 'parade' ? 22 : kind === 'lab' ? 26 : 100 };
+    const ring = (list, R0, sp) => list.forEach((it, i) => S.cast.push({ it, a: i / list.length * 6.283, R: R0, sp, ph: i * 1.3, t: i }));
+    if (kind === 'parade') ring(ids, 2.7, 0.42);
+    if (kind === 'lab') { S.x = S.y = 13.4; ring([...DREAM_PALS, (c, x, y, o) => cubeDuck(c, x, y, 1.3, o), (c, x, y, o) => drawCottontail(c, x, y, 1.5, o)], 4, 0.36); }
+    if (kind === 'festival') { const all = LEVELS.flatMap(L => L.species); ring(DREAM_PALS, 3.1, 0.2); ring(all.filter((_, i) => i % 2), 5.4, -0.12); ring(all.filter((_, i) => !(i % 2)), 7.9, 0.08); S.lan = Array.from({ length: 26 }, (_, i) => [Math.random(), Math.random(), 0.7 + Math.random() * 0.6, i]); }
+    $('today').style.visibility = 'hidden'; hideHint();
+    Audio_.fanfare(); if (kind === 'festival') $('day').textContent = 'The Lantern Festival'; else G.petalRain = 8;
+  },
+  stop() { const f = this.on && this.on.kind === 'festival'; this.on = null; $('today').style.visibility = ''; if (f) updateHud(); },
+  tick(dt) {
+    const S = this.on; if (!S) { if ((this.look -= dt) < 0) { this.look = 4; labSurprise(); checkFinish(); } return; } if (G.scene !== 'outdoor' || G.worlds.outdoor !== S.W) { this.stop(); return; }
+    S.t += dt; const P = G.player, f = S.kind === 'festival';
+    if (S.kind !== 'lab') { const k = Math.min(1, dt * 1.2); S.x = lerp(S.x, P.x, k); S.y = lerp(S.y, P.y, k); }   // the party moves along with the child
+    for (const q of S.cast) { q.a += q.sp * dt; q.t += dt; }
+    S.nb -= dt; if (S.nb < 0 && S.t < S.len - 2) { const T = TUNES[S.kind], n = T[S.beat++ % T.length]; S.nb += f ? 0.36 : 0.27; if (S.nb < 0) S.nb = 0.2; if (n >= 0) { Audio_.note(n, 0.045); if (S.beat % 4 === 1) Audio_.note(n > 4 ? 2 : 0, 0.03); } }
+    if (S.kind === 'lab') { S.W.dr.wave = 1; if (S.t > 1.5 && !S.gift) { S.gift = true; if (!save.labcoat) { save.labcoat = true; persist(); } FX.celebrate(P.x, P.y, 30, true); Audio_.chime(); } }
+    S.nf -= dt; if (f && S.nf < 0 && S.t < S.len - 6 && S.t > 2) { S.nf = 0.9 + Math.random() * 1.1; const p = iso(P.x, P.y); S.bursts.push({ x: p.x + (Math.random() - 0.5) * 680, y: p.y - 170 - Math.random() * 130, t: -0.5, c: Math.random() * 7 | 0, R: 88 + Math.random() * 52, n: Math.random() < 0.3 }); if (S.bursts.length > 4) S.bursts.shift(); Audio_.note(5 + Math.random() * 5 | 0, 0.03, 0.5); }
+    for (const b of S.bursts) b.t += dt;
+    if (S.t >= S.len) { this.stop(); this.look = 1; }
+  },
+  // every guest, as things to be sorted by depth with the rest of the world
+  guests() {
+    const S = this.on; if (!S) return []; const grow = clamp(S.t / 1.6, 0, 1), bye = clamp((S.len - S.t) / 2.5, 0, 1), beat = Math.abs(Math.sin(S.t * 5.8));
+    return S.cast.map((q, i) => { const R0 = q.R * (0.5 + 0.5 * smooth(grow)) + (1 - bye) * 3, x = S.x + Math.cos(q.a) * R0, y = S.y + Math.sin(q.a) * R0, dir = Math.sign(q.sp), dx = -Math.sin(q.a) * dir, dy = Math.cos(q.a) * dir, flip = dx - dy < 0; return { x, y, draw(c) {
+      const p = iso(x, y), al = Math.min(grow, bye), hop = Math.abs(Math.sin(S.t * 5.8 / 2 + q.ph)) * 7; c.save(); c.globalAlpha = al;
+      const wet = S.kind === 'festival' && pondF(x, y) < 1 && !FLIERS.includes(q.it);
+      if (typeof q.it === 'function') { if (wet) paperBoat(c, p.x, p.y, 1.1, i); q.it(c, p.x, p.y - (wet ? 6 : hop), { t: q.t, flip, mv: 1, near: beat, walk: q.t * 6 }); }
+      else { const F = figure(q.it), m = S.kind === 'festival' ? 0.78 : 1, z = FLIERS.includes(q.it) ? 46 + Math.sin(S.t * 2 + q.ph) * 9 : wet ? 5 : hop; if (wet) paperBoat(c, p.x, p.y, clamp(F.w * m / 58, 0.6, 1.1), i); else { c.fillStyle = 'rgba(50,45,90,0.24)'; c.beginPath(); c.ellipse(p.x, p.y, F.w * 0.36, F.w * 0.12, 0, 0, 7); c.fill(); } c.translate(p.x, p.y - z); c.scale(flip ? -m : m, m); if (!wet) c.rotate(Math.sin(S.t * 5.8 + q.ph) * 0.07); c.drawImage(F.img, -F.w / 2, -F.h); }
+      c.restore();
+    } }; });
+  },
+  // night, lanterns and fireworks go over the finished picture; the guests and the child are drawn again on top of the dark
+  over(c, v) {
+    const S = this.on; if (!S) return;
+    if (S.kind === 'lab') { for (let i = 0; i < 6; i++) { const a = S.t * 0.8 + i * 1.05, p = iso(13.4 + Math.cos(a) * 5, 13.4 + Math.sin(a * 1.3) * 5); c.save(); c.translate(p.x, p.y); c.scale(1, 0.5); softBlob(c, 0, 0, 90, RAIN7[i], 0.45 * clamp((S.len - S.t) / 2, 0, 1)); c.restore(); } for (let i = 0; i < 12; i++) { const k = (S.t * 0.09 + i * 0.29) % 1, p = iso(13.4 + Math.cos(i * 2.4) * 6, 13.4 + Math.sin(i * 2.4) * 6), X = p.x + Math.sin(S.t + i) * 9, Y = p.y - k * 420; c.globalAlpha = Math.sin(k * 3.14); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(X, Y + 17); c.quadraticCurveTo(X + 5, Y + 32, X, Y + 46); c.stroke(); el(c, X, Y, 13, 16, 0, rgba(RAIN7[i % 7]), 0.7); el(c, X - 4, Y - 6, 3, 4.4, 0.5, 'rgba(255,255,255,0.6)'); c.globalAlpha = 1; } return; }
+    if (S.kind !== 'festival') return;
+    const d = this.dark(), P = G.player, w = v.x1 - v.x0, h = v.y1 - v.y0; if (d <= 0) return; c.fillStyle = `rgba(22,24,76,${0.62 * d})`; c.fillRect(v.x0 - 4, v.y0 - 4, w + 8, h + 8);
+    const L = lanternSprite(), pp = iso(P.x, P.y); softBlob(c, pp.x, pp.y - 20, 210, [255, 206, 130], 0.4 * d);
+    const all = this.guests(); all.push({ x: P.x, y: P.y, draw: cc => P.draw(cc) }); all.sort((a, b) => a.x + a.y - b.x - b.y); for (const o of all) o.draw(c);
+    for (const b of S.bursts) { if (b.t < 0) { const k = 1 + b.t * 2; el(c, b.x, b.y + (1 - k) * 230, 2.4, 6, 0, 'rgba(255,240,190,0.9)'); continue; } const k = b.t / 2.2; if (k > 1) continue; const e = 1 - (1 - k) ** 3, col = RAIN7[b.c]; softBlob(c, b.x, b.y, b.R * 1.7 * (0.4 + e), col, 0.5 * (1 - k)); c.lineCap = 'round'; c.lineWidth = 2; c.strokeStyle = rgba(mix(col, C.white, 0.3), 0.75 * (1 - k)); c.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + 1, q = b.R * e * (0.86 + 0.28 * Math.abs(Math.sin(i * 7.3 + b.R))) * (b.n && i % 2 ? 0.66 : 1), l = q * (0.3 + k * 0.5); c.moveTo(b.x + Math.cos(a) * l, b.y + Math.sin(a) * l + k * k * 26); c.lineTo(b.x + Math.cos(a) * q, b.y + Math.sin(a) * q + k * k * 34); } c.stroke();
+      for (const [m, cc] of [[1, mix(col, C.white, 0.25)], [0.58, [255, 244, 206]]]) { c.fillStyle = rgba(cc, 1 - k * k); c.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283 + m, q = b.R * m * e * (b.n && i % 2 ? 0.66 : 1) * (0.86 + 0.28 * Math.abs(Math.sin(i * 7.3 + b.R))), X = b.x + Math.cos(a) * q, Y = b.y + Math.sin(a) * q + k * k * 34, r = 4.4 * (1 - k * 0.6); c.moveTo(X + r, Y); c.arc(X, Y, r, 0, 7); } c.fill(); } }
+    for (const [a, b, s, i] of S.lan) { const X = v.x0 + (((a * w + Math.sin(S.t * 0.4 + i) * 26 - v.x0 * 0.7) % w) + w) % w, Y = v.y0 + h - (((b * h + S.t * (9 + s * 9) + v.y0 * 0.7) % h) + h) % h; c.globalAlpha = d; c.drawImage(L, X - 32 * s, Y - 36 * s, 64 * s, 72 * s); } c.globalAlpha = 1;
+  },
+};
+let _lan = null;
+function lanternSprite() { if (_lan) return _lan; const s = makeCanvas(96, 108), c = s.getContext('2d'); c.scale(1.5, 1.5); softBlob(c, 32, 36, 32, [255, 190, 100], 0.75); pa(c, 'M20 22 Q32 16 44 22 L47 46 Q32 54 17 46Z', '#ffc46a', 0.8); pa(c, 'M23 24 Q32 20 41 24 L42 44 Q32 49 22 44Z', '#ffe7a4'); ps(c, 'M26 21 L24 47 M38 21 L40 47', 'rgba(190,100,50,0.45)', 1); el(c, 32, 46, 5, 3, 0, '#fff6d0'); return _lan = s; }
+function paperBoat(c, x, y, s, i) { const col = rgba(mix(RAIN7[i % 7], C.white, 0.35)); c.save(); c.translate(x, y + 3); c.scale(s, s); c.fillStyle = 'rgba(255,230,160,0.25)'; c.beginPath(); c.ellipse(0, 9, 36, 8, 0, 0, 7); c.fill(); pa2(c, [[-32, -7], [32, -7], [20, 9], [-20, 9]], col); poly3(c, [[-32, -7], [32, -7], [27, -1], [-27, -1]], 'rgba(255,255,255,0.45)'); softBlob(c, 30, -12, 13, [255, 214, 130], 0.9); el(c, 30, -12, 2.6, 3.4, 0, '#fff0b8'); c.restore(); }
+
+// ---------- when to celebrate ----------
+function paradePage(id) {
+  const L = lvDef(id); PARTIES()[id] = save.day; persist(); Audio_.fanfare();
+  G.afterPanel = () => Show.start('parade', L.species);
+  showPanel({ title: 'Every Animal Found!', ribbon: 'All ' + L.species.length + ' stamps at ' + L.here, text: 'You met every single animal here, ' + KIDS[save.who].name + '! You were patient and gentle, and now they all know you. They have come out together to hold a parade, just for you.', note: 'Close this page and watch. A golden keepsake is waiting for you at home, too.' });
+}
+function festivalPage() {
+  PARTIES().all = save.day; persist(); Audio_.fanfare(); G.afterPanel = goFestival;
+  showPanel({ title: 'The Lantern Festival', ribbon: 'Every Stamp in the Whole Game', text: 'All ' + LEVELS.reduce((n, L) => n + L.species.length, 0) + ' animals! Your journal is full, ' + KIDS[save.who].name + '. Friends from every place, and even a few from your dreams, are sailing to the pond tonight. They want to say thank you.', note: 'Close this page to walk down to the pond. You can come back to the festival from your bed, any night you like.' });
+}
+function goFestival() { transition(() => { save.level = 'pond'; persist(); switchLevel('pond'); enterScene('outdoor', [29.9, 40.3], -0.6); updateHud(); G.cam.tz = 1.05; Show.start('festival'); }, 'Lanterns are glowing at the pond…'); }
+// looks for anything finished but not yet celebrated, including things finished before these surprises existed
+function checkFinish() {
+  if (Show.on || G.panelOpen || G.afterPanel || (G.queue && G.queue.length) || G.fadeDir || !G.started || G.scene !== 'outdoor' || curLv().dream) return;
+  if (placeDone(G.level) && !PARTIES()[G.level]) paradePage(G.level); else if (allDone() && !PARTIES().all) festivalPage();
+}
+function labSurprise() {
+  if (G.level !== 'lab' || Show.on || G.panelOpen || G.fadeDir || wonderCount() < DREAM_ORDER.length || PARTIES().lab) return;
+  PARTIES().lab = save.day; persist(); Audio_.fanfare(); G.afterPanel = () => Show.start('lab');
+  showPanel({ title: 'Surprise!', ribbon: 'All Ten Dream Worlds', text: 'Dr. Science jumps out from behind his workbench. "You found every wonder, ' + KIDS[save.who].name + '! Your dream friends are here for a party. And this is for you: a real lab coat, just like mine. From tonight on, you are my partner."', note: 'You will wear your lab coat whenever you dream. Talk to Dr. Science to dance again.' });
+}
+
+// ---------- the golden shelf in the cottage ----------
+const GOLDEN = { pond: 'frog', beach: 'dolphin', columbus: 'cardinal', bozeman: 'bison', nyc: 'bluejay' };
+let _shelf = null;
+function addGoldShelf(W) {
+  const earned = () => LEVELS.filter(L => PARTIES()[L.id]), it = { id: 'goldshelf', prompt: 'Look at your golden keepsakes', x: 4.6, y: 6.1, r: 0.8, m: [4.6, 6.55, 46], fn: () => { const E = earned(), n = E.length; showPanel({ title: 'Golden Keepsakes', ribbon: n + ' of ' + LEVELS.length, text: 'Each golden animal is a thank-you from a place where you met everyone: ' + E.map(L => L.name).join(', ') + '.', action: 'See the parade again', onAction: () => { closePanel0(); Narr.stop(); const id = PARTIES()[G.level] ? G.level : E[n - 1].id; transition(() => { enterScene('outdoor', [10.5, 13.4], Math.PI / 2); Show.start('parade', lvDef(id).species); }, 'Here they come…'); } }); } }, box = [3.3, 6.3, 5.9, 6.85];
+  W.objects.push({ x: 4.6, y: 6.6, draw(c) {
+    const E = earned(); if (!E.length) return; if (!W.interact.includes(it)) { W.interact.push(it); W.rects.push(box); delete NAV.interior; }
+    if (!_shelf) _shelf = worldSprite(3.3, 6.35, 5.9, 6.8, 24, 14, (x, P) => { const r = RNG(88); groundShadow(x, P(4.6, 6.6, 0)[0], P(4.6, 6.6, 0)[1], 56, 22, 0.3); for (const u of [3.4, 5.62]) isoBox(x, P, u, 6.42, u + 0.18, 6.76, 0, 13, [150, 102, 68], [128, 86, 58], [104, 68, 52], r); isoBox(x, P, 3.3, 6.35, 5.9, 6.8, 13, 18, [204, 154, 104], [160, 112, 78], [130, 88, 66], r); });
+    c.drawImage(_shelf.img, _shelf.sx, _shelf.sy); LEVELS.forEach((L, i) => { const p = iso(3.62 + i * 0.49, 6.58, 18), F = PARTIES()[L.id] && goldFigure(GOLDEN[L.id]); el(c, p.x, p.y, 8, 3.4, 0, F ? '#8a5a3a' : 'rgba(110,74,50,0.45)'); if (!F) return; const k = 28 / Math.max(F.w, F.h * 1.1); softBlob(c, p.x, p.y - 10, 19, [255, 222, 130], 0.5); c.drawImage(F.img, p.x - F.w * k / 2, p.y - F.h * k - 1, F.w * k, F.h * k); if (Math.sin(G.t * 1.7 + i * 2) > 0.75) starPt(c, p.x + 6, p.y - 19, 4.4, '#fffbe0'); });
+  } });
+}
+POSTCARDS.festival = (x, w, h, r) => { skyFill(x, w, h, '#1f2458', '#4a4a92'); starDots(x, w, h * 0.6, 24, r); x.fillStyle = '#28506e'; x.fillRect(0, h * 0.7, w, h * 0.3); for (const [a, b, k] of [[0.28, 0.3, 0], [0.7, 0.24, 4], [0.5, 0.48, 2]]) { softBlob(x, w * a, h * b, 26, RAIN7[k], 0.6); for (let i = 0; i < 14; i++) { const q = i / 14 * 6.283; el(x, w * a + Math.cos(q) * 16, h * b + Math.sin(q) * 16, 1.6, 1.6, 0, rgba(mix(RAIN7[k], C.white, 0.35))); } } for (const [a, b, s] of [[0.15, 0.5, 0.36], [0.86, 0.52, 0.4], [0.42, 0.74, 0.32], [0.64, 0.7, 0.36]]) x.drawImage(lanternSprite(), w * a - 32 * s, h * b - 36 * s, 64 * s, 72 * s); };
+
 // ---- audio.js ----
 // ============================================================
 // Gentle synthesized soundscape (no audio files needed)
@@ -7061,6 +7185,7 @@ function drawGuide(c) {
 
 // ---------------- scenes ----------------
 function enterScene(name, spawn, face) {
+  Show.stop(); Show.look = 4;
   G.scene = name;
   const P = G.player;
   P.x = spawn[0]; P.y = spawn[1]; P.face = face; P.target = null; P.z = 0;
@@ -7453,10 +7578,12 @@ function openBedChooser() {
   });
   // the bonus dream is open from the very first night
   h += '<button class="place dream" data-dream="1"><canvas data-pc="lab" width="150" height="96"></canvas><b>Dream with Dr. Science</b><span>Step through his portals</span><i>' + wonderCount() + ' of ' + DREAM_ORDER.length + ' wonders found</i>' + (wonderCount() ? '' : '<em>New!</em>') + '</button>';
+  if (PARTIES().all) h += '<button class="place dream" data-fest="1"><canvas data-pc="festival" width="150" height="96"></canvas><b>The Lantern Festival</b><span>Fireworks at the pond</span><i>Everyone will be there</i></button>';
   h += '</div><div class="btns"><button id="pRead" class="read" title="Read this to me">Read to me</button><button id="pClose">Not yet</button></div>';
   el.innerHTML = h;
   el.querySelectorAll('canvas[data-pc]').forEach(c => paintPostcard(c, c.dataset.pc, !!c.dataset.lock));
   el.querySelectorAll('button[data-go]').forEach(b => b.onclick = () => sleep(b.dataset.go));
+  if (PARTIES().all) el.querySelector('[data-fest]').onclick = () => { closePanel0(); Narr.stop(); goFestival(); };
   el.querySelector('[data-dream]').onclick = () => { closePanel0(); Narr.stop(); transition(() => enterDream('lab'), 'You close your eyes. A little door of light opens…'); };
   $('pClose').onclick = closePanel;
   const words = 'Your bed. Where would you like to wake up tomorrow? ' + LEVELS.filter((L, i) => levelUnlocked(i) && L.built).map(L => L.name).join(', or ') + '. Or you can dream with Dr. Science.';
@@ -7480,6 +7607,7 @@ function observe(id, cr) {
   const f = save.found[id];
   const ticked = tickToday(id);
   if (first) checkUnlock();
+  if (first && placeDone(G.level) && !PARTIES()[G.level]) { const at = G.level; (G.queue = G.queue || []).push(() => { if (!PARTIES()[at]) paradePage(at); }); }
   if (cr && (first || ticked)) FX.celebrate && FX.celebrate(cr.x, cr.y, cr.z || 0, first);
   if (first) { const after = G.afterPanel; G.afterPanel = () => { openJournal(id, true); if (after) G.journalAfter = after; }; }
   showPanel({ species: id, first, stamp: first, title: S.name, sci: S.sci, text: S.desc, habitat: S.habitat, rarity: S.rarity, fun: S.fun, status: (first ? 'First observed just now' : 'First observed on Day ' + f.day + ', ' + f.when.toLowerCase()) + (ticked ? ' · ticked off today\'s list' : '') });
@@ -7695,6 +7823,7 @@ function update(dt) {
     if (!gWant && (G.gate || 0) < 0.05) G.gateCreak = false;
     G.gate = lerp(G.gate || 0, gWant, clamp(dt * (gWant ? 3.5 : 1.8), 0, 1));
     if (G.worlds.outdoor.tick) G.worlds.outdoor.tick(dt, P);
+    Show.tick(dt);
     if (G.worlds.outdoor.chimney && Math.random() < dt * 5) { const c = G.worlds.outdoor.chimney; G.particles.push({ x: c.x, y: c.y, vx: 6 + Math.random() * 4, vy: -14 - Math.random() * 6, r: 5, t: 0, life: 6 }); }
     // falling leaves
     if (G.level === 'pond' && Math.random() < dt * 0.8 && G.leaves.length < 14) G.leaves.push({ x: P.x + (Math.random() - 0.5) * 16, y: P.y + (Math.random() - 0.5) * 16, z: 120 + Math.random() * 80, ph: Math.random() * 6, col: Math.random() < 0.5 ? '#e2873a' : Math.random() < 0.5 ? '#c4473a' : '#d9b45a' });
@@ -7907,6 +8036,7 @@ function render() {
   if (G.scene === 'outdoor') {
     for (const cr of G.creatures) if (!(cr instanceof Goldfish) && !cr.surface && !(cr instanceof Turtle && cr.hidden)) list.push({ x: cr.x, y: cr.y + (cr.over || 0) + (cr instanceof Dragonfly || (cr instanceof Kingfisher && cr.state !== 'perch') ? 3 : 0.05), draw: (cc) => cr.draw(cc) });
     for (const b of G.ambient) list.push({ x: b.x, y: b.y + 1, draw: (cc) => b.draw(cc) });
+    if (!Show.dark()) list.push(...Show.guests());
   }
   list.sort(depthCmp);
   // see-through foliage when it hides the player
@@ -7936,6 +8066,7 @@ function render() {
   }
   if (G.scene === 'outdoor') drawGlimmers(c, view);
   if (G.scene === 'outdoor' && W.drawTop) W.drawTop(c, view);
+  if (G.scene === 'outdoor') Show.over(c, view);
   if (G.scene === 'outdoor') FX.drawSparks(c);
   if (G.scene === 'outdoor') {
     FX.drawDrops(c);
@@ -7965,9 +8096,10 @@ function render() {
       c.beginPath(); c.arc(x, y, mr, 0, 7); c.fill();
     }
   }
-  if (G.scene === 'outdoor' && !W.night && !(LITE && LOWQ)) drawSunRays(c);
+  const lateNight = Show.dark() > 0;   // the festival brings its own light
+  if (G.scene === 'outdoor' && !W.night && !lateNight && !(LITE && LOWQ)) drawSunRays(c);
   drawBloom(c);
-  if (LITE) drawAtmoBaked(c, W); else {
+  if (lateNight) { /* no morning light tonight */ } else if (LITE) drawAtmoBaked(c, W); else {
   // warm morning light from the upper left, violet shade bottom right
   let gr = c.createRadialGradient(VW * 0.1, VH * -0.1, 0, VW * 0.1, VH * -0.1, Math.max(VW, VH) * 0.9);
   gr.addColorStop(0, G.scene === 'interior' ? 'rgba(255,190,110,0.12)' : 'rgba(255,232,170,0.34)'); gr.addColorStop(1, 'rgba(255,236,180,0)');
@@ -8220,7 +8352,7 @@ function walkableNear(it) { const p = findPath(10.5, 12.6, it.x, it.y); if (!p |
 <script>
 // Home Screen app: offline copy, keep the journal safe, and pick up new versions
 (function () {
-  var BUILD = '202612220308';
+  var BUILD = '202612220324';
   if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
