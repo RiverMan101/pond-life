@@ -362,12 +362,22 @@ function sprite(w, h, ax, ay, paint) {
   return { img: c, ax, ay, w, h };
 }
 // soft radial blob
+// soft round glow. Drawn from a small cached sprite per colour: much cheaper than a new gradient
+// every call (this runs hundreds of times a frame for sparkles, motes and lights).
+const _blobSprites = new Map();
 function softBlob(ctx, x, y, r, col, a) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(col, a));
-  g.addColorStop(1, rgba(col, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  if (!(r > 0) || !(a > 0.002)) return;
+  const key = String(col);
+  let s = _blobSprites.get(key);
+  if (!s) {
+    s = document.createElement('canvas'); s.width = s.height = 64;
+    const sx = s.getContext('2d'), g = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, rgba(col, 1)); g.addColorStop(1, rgba(col, 0));
+    sx.fillStyle = g; sx.fillRect(0, 0, 64, 64); _blobSprites.set(key, s);
+  }
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, a);
+  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = ga;
 }
 // soft isometric ground shadow (ellipse)
 function groundShadow(ctx, x, y, rx, ry, a) {
@@ -6380,8 +6390,15 @@ const Audio_ = (() => {
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1, LOWQ = false;
+// Tablets (iPads) get a lighter recipe: same painting, fewer full-screen passes, and a resolution that
+// steps down on its own until the frame rate is smooth. Desktop starts at the full recipe.
+const LITE = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
+const QTIERS = [1.5, 1.25, 1, 0.8];
+let QT = LITE ? 1 : 0;
+try { QT = Math.max(QT, Math.min(QTIERS.length - 1, +localStorage.getItem('pondlife.qt') || 0)); } catch (e) { }   // remember what this device can manage
+if (QT >= 2) LOWQ = true;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, LOWQ ? 1 : 1.5);
+  DPR = Math.min(window.devicePixelRatio || 1, QTIERS[QT]);
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = VW * DPR; cv.height = VH * DPR;
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
@@ -7436,6 +7453,7 @@ function drawObj(c, o, view, P) {
 // ---------------- the magic layer ----------------
 const bloomCv = document.createElement('canvas'), bloomCx = bloomCv.getContext('2d');
 function drawBloom(c) {
+  if (LITE) return;   // the baked light layer carries the glow on tablets
   // a soft dreamy glow: shrink the frame, let it spread, and screen it back over the top
   const bw = Math.max(32, Math.round(VW / 7)), bh = Math.max(24, Math.round(VH / 7));
   if (bloomCv.width !== bw || bloomCv.height !== bh) { bloomCv.width = bw; bloomCv.height = bh; }
@@ -7597,8 +7615,9 @@ function render() {
       c.beginPath(); c.arc(x, y, mr, 0, 7); c.fill();
     }
   }
-  if (G.scene === 'outdoor' && !W.night) drawSunRays(c);
+  if (G.scene === 'outdoor' && !W.night && !(LITE && LOWQ)) drawSunRays(c);
   drawBloom(c);
+  if (LITE) drawAtmoBaked(c, W); else {
   // warm morning light from the upper left, violet shade bottom right
   let gr = c.createRadialGradient(VW * 0.1, VH * -0.1, 0, VW * 0.1, VH * -0.1, Math.max(VW, VH) * 0.9);
   gr.addColorStop(0, G.scene === 'interior' ? 'rgba(255,190,110,0.12)' : 'rgba(255,232,170,0.34)'); gr.addColorStop(1, 'rgba(255,236,180,0)');
@@ -7617,6 +7636,7 @@ function render() {
     v.addColorStop(0, 'rgba(255,170,190,0.22)'); v.addColorStop(0.5, 'rgba(190,160,255,0.12)'); v.addColorStop(1, 'rgba(110,200,220,0.2)');
     c.fillStyle = v; c.fillRect(0, 0, VW, VH); c.restore();
   }
+  }
   // petals drift down the whole screen after a perfect day
   if (G.petalRain > 0) {
     G.petalRain -= 1 / 60;
@@ -7629,7 +7649,41 @@ function render() {
   }
   // paper grain
   if (!grainPattern) grainPattern = c.createPattern(grain, 'repeat');
-  c.save(); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay'; c.fillStyle = grainPattern; c.fillRect(0, 0, VW, VH); c.restore();
+  if (!LITE) { c.save(); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay'; c.fillStyle = grainPattern; c.fillRect(0, 0, VW, VH); c.restore(); }
+}
+
+// Tablet version of the screen-space light: the same washes as above, painted once into two layers
+// (one multiplied for the shade and paper grain, one laid over for the light), redrawn only on resize.
+const atmoShade = document.createElement('canvas'), atmoLight = document.createElement('canvas');
+function drawAtmoBaked(c, W) {
+  const key = VW + 'x' + VH + G.scene + (W.night ? 'n' : '');
+  if (G.atmoKey !== key) {
+    G.atmoKey = key;
+    const inside = G.scene === 'interior';
+    // shade: violet vignette + paper grain, multiplied
+    atmoShade.width = VW; atmoShade.height = VH;
+    let x = atmoShade.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, VW, VH);
+    let gr = x.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, inside ? 'rgba(90,60,70,0.75)' : 'rgba(110,100,150,0.55)');
+    x.fillStyle = gr; x.fillRect(0, 0, VW, VH);
+    x.globalCompositeOperation = 'multiply'; x.globalAlpha = 0.05; x.fillStyle = x.createPattern(grain, 'repeat'); x.fillRect(0, 0, VW, VH);
+    // light: golden morning light, warm wash, pastel veil and a little of the bloom's glow (half size, smooth anyway)
+    const lw = Math.ceil(VW / 2), lh = Math.ceil(VH / 2);
+    atmoLight.width = lw; atmoLight.height = lh;
+    x = atmoLight.getContext('2d'); x.scale(0.5, 0.5);
+    gr = x.createRadialGradient(VW * 0.1, VH * -0.1, 0, VW * 0.1, VH * -0.1, Math.max(VW, VH) * 0.9);
+    gr.addColorStop(0, inside ? 'rgba(255,190,110,0.16)' : 'rgba(255,234,176,0.42)'); gr.addColorStop(1, 'rgba(255,236,180,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, VW, VH);
+    x.fillStyle = inside ? 'rgba(255,176,90,0.08)' : 'rgba(255,222,160,0.07)'; x.fillRect(0, 0, VW, VH);
+    if (!inside) {
+      const v = x.createLinearGradient(0, 0, VW * 0.4, VH);
+      v.addColorStop(0, 'rgba(255,180,200,0.10)'); v.addColorStop(0.5, 'rgba(200,175,255,0.05)'); v.addColorStop(1, 'rgba(130,205,225,0.08)');
+      x.fillStyle = v; x.fillRect(0, 0, VW, VH);
+    }
+  }
+  c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(atmoShade, 0, 0, VW, VH);
+  c.globalCompositeOperation = 'source-over'; c.drawImage(atmoLight, 0, 0, VW, VH); c.restore();
 }
 
 function drawWater(c, W, view) {
@@ -7639,10 +7693,12 @@ function drawWater(c, W, view) {
   const rx0 = Math.max(view.x0 - 10, R_.sx), rx1 = Math.min(view.x1 + 10, R_.sx + R_.w);
   if (rx1 <= rx0) return drawWaterRest(c, W, view);
   c.save(); c.globalAlpha = 0.85;
-  for (let y = y0 - ((y0 - R_.sy) % 4); y < y1; y += 4) {
-    const sy = y - R_.sy;
+  const st = LITE && LOWQ ? 8 : 4;   // thicker slices (half the draws) on a struggling tablet
+  for (let y = y0 - ((y0 - R_.sy) % st); y < y1; y += st) {
+    const sy = y - R_.sy, h = Math.min(st, R_.h - sy);
+    if (h <= 0) break;
     const off = Math.sin(t * 1.3 + y * 0.09) * 2.2 + Math.sin(t * 0.7 + y * 0.031) * 1.5;
-    c.drawImage(R_.img, rx0 - R_.sx, sy, rx1 - rx0, 4, rx0 + off, y, rx1 - rx0, 4);
+    c.drawImage(R_.img, rx0 - R_.sx, sy, rx1 - rx0, h, rx0 + off, y, rx1 - rx0, h);
   }
   c.restore();
   drawWaterRest(c, W, view);
@@ -7771,7 +7827,7 @@ $('bReset').onclick = () => showPanel({ title: 'Start a Fresh Journal?', text: '
 // ---------------- title backdrop camera drift ----------------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.12, (now - last) / 1000); last = now;
   if (!G.started && G.worlds.outdoor) {
     G.scene = 'outdoor';
     G.t += dt;
@@ -7784,12 +7840,20 @@ function frame(now) {
     render();
     drawPortraits();
   } else if (G.started) {
-    update(dt);
+    // keep walking speed true on a slow iPad: big frame gaps are simulated in small steps
+    const steps = Math.ceil(dt / 0.034);
+    for (let i = 0; i < steps; i++) update(dt / steps);
     render();
-    // if this computer struggles, quietly draw at a lighter resolution
+    // if this device struggles, quietly step down the resolution (and the extras) until it is smooth
     G.perf = G.perf || { t: 0, n: 0 };
-    G.perf.t += dt; G.perf.n++;
-    if (G.perf.t > 4) { const fps = G.perf.n / G.perf.t; if (fps < 40 && !LOWQ) { LOWQ = true; resize(); } G.perf = { t: 0, n: 0 }; }
+    if (!G.panelOpen && !G.fadeDir && !document.hidden) { G.perf.t += (now - (G.perf.last || now)) / 1000; G.perf.n++; }
+    G.perf.last = now;
+    if (G.perf.t > 2.5) {
+      const fps = G.perf.n / G.perf.t;
+      if (fps < 48 && QT < QTIERS.length - 1 && QTIERS[QT] > 0.8 && Math.min(window.devicePixelRatio || 1, QTIERS[QT]) > 0.8) { QT++; if (QT >= 2) LOWQ = true; resize(); G.atmoKey = ''; try { localStorage.setItem('pondlife.qt', QT); } catch (e) { } }
+      else if (fps < 30 && !LOWQ) { LOWQ = true; }
+      G.perf = { t: 0, n: 0 };
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -7806,7 +7870,7 @@ function walkableNear(it) { const p = findPath(10.5, 12.6, it.x, it.y); if (!p |
 <script>
 // Home Screen app: offline copy, keep the journal safe, and pick up new versions
 (function () {
-  var BUILD = '202612212147';
+  var BUILD = '202612220220';
   if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
   if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
